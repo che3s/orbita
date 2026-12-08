@@ -1,0 +1,81 @@
+/*
+ * Estilos para los PDF de los temas (imprimir.html).
+ * Se apoya en styles.css para la notación matemática y lo pasa a papel:
+ * fondo blanco, texto oscuro y el color de cada asignatura oscurecido.
+ */
+:root {
+  --ink: #ffffff;
+  --star: #1b1f36;
+  --muted: #5b6080;
+  --line: #8a6516;
+  --line-soft: rgba(27, 31, 54, 0.16);
+  --papel: #f4f2fa;
+}
+
+@page {
+  size: A4;
+  margin: 16mm 16mm 18mm;
+  @bottom-left {
+    content: "Órbita";
+    font-family: "Atkinson Hyperlegible", sans-serif; font-size: 8pt; color: #5b6080;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: "Atkinson Hyperlegible", sans-serif; font-size: 8pt; color: #5b6080;
+  }
+}
+
+html { background: #fff; font-size: 9.6pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.print { display: block; min-height: 0; overflow: visible; background: #fff; }
+#doc { max-width: 180mm; margin: 0 auto; }
+
+/* ---------- Portada ---------- */
+.portada { min-height: 240mm; display: flex; flex-direction: column; padding-top: 30mm; }
+.portada-marca { color: var(--c); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.85rem; margin: 0 0 10mm; }
+.portada h1 { font-size: 3.6rem; line-height: 1; }
+.portada-curso { font-size: 1.4rem; color: var(--muted); margin: 4mm 0 16mm; }
+.portada-indice { list-style: none; padding: 0; margin: 0; counter-reset: none; border-top: 1.5px solid var(--c); }
+.portada-indice li { display: grid; grid-template-columns: 14mm 1fr; padding: 4mm 0; border-bottom: 1px solid var(--line-soft); }
+.portada-indice li::before { content: "Tema " attr(value); grid-row: span 2; color: var(--c); font-weight: 700; font-size: 0.9rem; padding-top: 2px; }
+.portada-indice strong { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; }
+.portada-indice span { color: var(--muted); }
+.portada-fecha { margin-top: auto; color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- Tema ---------- */
+.nueva-pagina { break-before: page; }
+.tema-cab { border-bottom: 1.5px solid var(--c); padding-bottom: 4mm; margin-bottom: 6mm; }
+.tema-meta { color: var(--c); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 2mm; }
+.tema-cab h1 { font-size: 2.5rem; line-height: 1.05; }
+.tema-resumen { color: var(--muted); margin: 2mm 0 0; font-size: 1.05rem; }
+
+.print .prose { max-width: none; font-size: 1.05rem; line-height: 1.55; }
+.print .prose h2 { font-size: 1.65rem; margin: 1.6em 0 0.5em; color: var(--c); break-after: avoid; }
+.print .prose h3 { font-size: 1.2rem; margin: 1.3em 0 0.35em; color: var(--star); break-after: avoid; }
+.print .prose strong, .print .ejemplo .ej-q { color: var(--star); }
+.print .prose p, .print .prose li { orphans: 3; widows: 3; }
+
+.print .formula { background: var(--papel); font-size: 1.25rem; padding: 12px; break-inside: avoid; }
+.print .ejemplo { background: var(--papel); border: 1px solid var(--line-soft); border-style: solid; break-inside: avoid-page; }
+.print .nota { background: #fbf6ea; break-inside: avoid; }
+.print .pasos > li, .print .calc, .print .tabla, .print figure, .print .planos, .print .tecnica { break-inside: avoid; }
+.print .prose ol > li { break-inside: avoid; }
+.print .prose th { color: var(--c); }
+
+.print .prose .ruffini .rf-resto { color: var(--star); }
+.print .plano .gr { stroke: rgba(27, 31, 54, 0.1); }
+.print .plano .pt { fill: var(--star); }
+.print .plano .pt-t { fill: var(--star); }
+.print .plano line.k3 { stroke: #2f8f83; }
+.print .plano .z3 { fill: #2f8f83; fill-opacity: 0.22; }
+.print .plano .ley.k3::before { border-color: #2f8f83; }
+.print .plano .z1 { fill-opacity: 0.16; }
+.print .plano .z2 { fill-opacity: 0.18; }
+.print .recta .off { fill: #fff; }
+.print .figura.plano svg { max-width: min(var(--w, 320px), 95mm); }
+
+/* ---------- Soluciones ---------- */
+.soluciones { break-before: page; }
+.print .soluciones h2 { margin-top: 0; }
+.sol-nota { color: var(--muted); }
+.print .soluciones ol > li { padding: 2mm 0 2mm 2mm; border-bottom: 1px solid var(--line-soft); margin: 0; }
+.print .soluciones ol > li::marker { color: var(--c); font-weight: 700; }

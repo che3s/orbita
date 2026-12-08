@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Órbita | Apuntes para imprimir</title>
+  <!-- Página que usa tools/generar-pdfs.js para crear los PDF de los temas.
+       imprimir.html?m=matematicas&t=numeros → un tema
+       imprimir.html?m=matematicas&c=1       → todos los temas publicados de 1º -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/imprimir.css">
+</head>
+<body class="print">
+  <main id="doc"></main>
+  <script src="js/data.js"></script>
+  <!-- contenidos: esta lista la copia tools/generar-pdfs.js desde index.html -->
+  <script src="js/contenidos/ayudas.js"></script>
+  <script src="js/contenidos/matematicas-numeros.js"></script>
+  <script src="js/contenidos/matematicas-algebra.js"></script>
+  <script src="js/contenidos/matematicas-sistemas.js"></script>
+  <!-- /contenidos -->
+  <script src="js/imprimir.js"></script>
+</body>
+</html>
