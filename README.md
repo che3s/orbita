@@ -96,9 +96,9 @@ El script usa Microsoft Edge o Google Chrome sin ventana para imprimir `imprimir
 
 ## Publicar en GitHub Pages
 
-1. Sube el repositorio a GitHub.
-2. En *Settings › Pages*, elige *Deploy from a branch*, rama `main` y carpeta `/ (root)`.
-3. La web quedará en `https://<usuario>.github.io/<repositorio>/`.
+La web está publicada en **https://che3s.github.io/orbita/**, desde la rama `main` del repositorio [che3s/orbita](https://github.com/che3s/orbita) (carpeta raíz).
+
+Cada `git push` a `main` vuelve a publicarla; tarda alrededor de un minuto. Si un cambio no se ve, recarga la página: el `?v=` de `index.html` obliga a descargar los archivos nuevos.
 
 ## Notas
 
