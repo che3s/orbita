@@ -109,4 +109,4 @@ Cada `git push` a `main` vuelve a publicarla; tarda alrededor de un minuto. Si u
 - La música se genera en el navegador, así que no hay archivos de audio ni derechos de autor de por medio. Los navegadores no permiten reproducir sonido hasta que la persona interactúa, por eso empieza con el primer clic o tecla. El botón Música la apaga y la enciende.
 - El botón Transiciones desactiva las animaciones entre vistas (acercamiento, fundidos): los cambios pasan a ser instantáneos. Las órbitas y el giro del planeta siguen funcionando.
 - Ambas preferencias se guardan en el navegador.
-- En `index.html` los archivos CSS y JS llevan `?v=16` al final. Sube ese número cada vez que cambies código para que los navegadores no sigan usando la versión antigua guardada en caché.
+- En `index.html` los archivos CSS y JS llevan `?v=17` al final. Sube ese número cada vez que cambies código para que los navegadores no sigan usando la versión antigua guardada en caché.

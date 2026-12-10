@@ -74,7 +74,7 @@ window.PlanetGL = (function () {
   /**
    * @param canvas   lienzo donde dibujar
    * @param texCanvas textura equirectangular
-   * @param opts     { color, tilt, period (s), reduceMotion, emissive }
+   * @param opts     { color, tilt, period (s), reduceMotion, emissive, rot0 }
    */
   function create(canvas, texCanvas, opts) {
     let gl;
@@ -124,7 +124,7 @@ window.PlanetGL = (function () {
     gl.uniform3fv(u.atmo, [base[0] * 0.7 + 0.3, base[1] * 0.7 + 0.3, base[2] * 0.7 + 0.3]);
     gl.uniform1f(u.tilt, opts.tilt);
 
-    let rot = 0;
+    let rot = opts.rot0 || 0;
     let speed = 0;
     let target = 0;
     const cruise = (Math.PI * 2) / (opts.period || 80);
@@ -173,6 +173,10 @@ window.PlanetGL = (function () {
       resize,
       spin(on) {
         target = on && !opts.reduceMotion ? cruise : 0;
+      },
+      // Ángulo de giro actual: permite pasar el planeta de una vista a otra sin saltos.
+      angle() {
+        return rot;
       },
       destroy() {
         cancelAnimationFrame(raf);

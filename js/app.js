@@ -785,7 +785,8 @@
       },
       async leave(to) {
         const fade = anim(stage, [{ opacity: 1 }, { opacity: 0 }], { duration: to === "home" ? 450 : 600, easing: "ease" });
-        if (to !== "home") fadeOutBig(700);
+        // Al abrir un tema el planeta no se apaga: viaja hasta la cabecera del tema.
+        if (to !== "home" && to !== "topic") fadeOutBig(700);
         await done(fade);
       },
       destroy() {
@@ -999,64 +1000,247 @@
   }
 
   // Índice lateral a partir de los <h2> del texto.
+  // Índice lateral con seguimiento de la lectura: marca el apartado en pantalla,
+  // los ya leídos y el avance total. Lo usan los temas y la página de estudio.
+  // Devuelve una función para desmontarlo.
   function buildToc() {
     const toc = document.getElementById("toc");
+    const nav = toc.closest(".toc");
     const heads = [...document.querySelectorAll("#prose h2")];
-    toc.innerHTML = heads.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.textContent)}</button></li>`).join("");
-    toc.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      const h = heads[Number(b.dataset.i)];
+    // Texto del título sin el número decorativo del apartado.
+    const title = (h) =>
+      [...h.childNodes]
+        .filter((n) => !(n.classList && n.classList.contains("sec-n")))
+        .map((n) => n.textContent)
+        .join("")
+        .trim();
+    toc.innerHTML = heads
+      .map(
+        (h, i) =>
+          `<li><button type="button" data-i="${i}"><span class="toc-dot" aria-hidden="true"></span><span class="toc-t">${esc(
+            title(h)
+          )}</span></button></li>`
+      )
+      .join("");
+    const buttons = [...toc.querySelectorAll("button")];
+    const fab = nav.querySelector(".toc-fab");
+    const fabLabel = fab && fab.querySelector(".toc-fab-t");
+    const fabDefault = fabLabel ? fabLabel.textContent : "";
+    const bar = document.querySelector(".read-progress span");
+
+    function go(i) {
+      const h = heads[i];
       h.setAttribute("tabindex", "-1");
       h.scrollIntoView({ behavior: RM() ? "auto" : "smooth", block: "start" });
       h.focus({ preventScroll: true });
+      nav.classList.remove("is-open");
+      if (fab) fab.setAttribute("aria-expanded", "false");
+    }
+    toc.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b) go(Number(b.dataset.i));
     });
+    if (fab) {
+      fab.addEventListener("click", () => {
+        const open = !nav.classList.contains("is-open");
+        nav.classList.toggle("is-open", open);
+        fab.setAttribute("aria-expanded", String(open));
+      });
+    }
+
+    let active = -1;
+    let ticking = false;
+    function update() {
+      ticking = false;
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      if (bar) bar.style.transform = `scaleX(${p})`;
+      nav.style.setProperty("--read", p.toFixed(4));
+      // Apartado activo: el último cuyo título ya pasó del primer tercio de la pantalla.
+      const line = window.innerHeight * 0.32;
+      let i = -1;
+      heads.forEach((h, k) => {
+        if (h.getBoundingClientRect().top < line) i = k;
+      });
+      if (p > 0.995) i = heads.length - 1;
+      // El botón flotante del índice (móvil) aparece al llegar al contenido, no sobre la cabecera.
+      const layout = nav.parentElement;
+      nav.classList.toggle("is-past", layout.getBoundingClientRect().top < window.innerHeight * 0.55);
+      if (i === active) return;
+      active = i;
+      buttons.forEach((b, k) => {
+        b.classList.toggle("is-active", k === i);
+        b.classList.toggle("is-read", k < i);
+        if (k === i) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      });
+      if (fabLabel) fabLabel.textContent = i >= 0 ? title(heads[i]) : fabDefault;
+      // El índice lateral acompaña al apartado activo si no cabe entero.
+      const b = buttons[i];
+      if (b && toc.scrollHeight > toc.clientHeight) {
+        const r = b.offsetTop - toc.clientHeight / 2;
+        toc.scrollTo({ top: r, behavior: RM() ? "auto" : "smooth" });
+      }
+    }
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }
+    // La hoja del índice (móvil) se cierra al tocar fuera o con Escape.
+    function close() {
+      nav.classList.remove("is-open");
+      if (fab) fab.setAttribute("aria-expanded", "false");
+    }
+    function onDown(e) {
+      if (nav.classList.contains("is-open") && !nav.contains(e.target)) close();
+    }
+    function onKey(e) {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) {
+        close();
+        if (fab) fab.focus();
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    update();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }
+
+  // Las soluciones se despliegan con un movimiento suave en lugar de aparecer de golpe.
+  function smoothDetails(root) {
+    root.querySelectorAll("details.sol").forEach((d) => {
+      const summary = d.querySelector("summary");
+      const body = d.querySelector(":scope > div");
+      if (!summary || !body) return;
+      summary.addEventListener("click", (e) => {
+        if (!fxOn || RM()) return;
+        e.preventDefault();
+        if (d.open) {
+          const a = body.animate(
+            [
+              { opacity: 1, transform: "translateY(0)" },
+              { opacity: 0, transform: "translateY(-6px)" },
+            ],
+            { duration: 220, easing: "ease" }
+          );
+          a.onfinish = () => (d.open = false);
+        } else {
+          d.open = true;
+          body.animate(
+            [
+              { opacity: 0, transform: "translateY(-8px)", filter: "blur(3px)" },
+              { opacity: 1, transform: "translateY(0)", filter: "blur(0)" },
+            ],
+            { duration: 420, easing: EASE_OUT }
+          );
+        }
+      });
+    });
+  }
+
+  // Planeta de la cabecera del tema: el mismo planeta luminoso en WebGL, más pequeño.
+  function heroPlanet(m, holder, rot0) {
+    const ring = (side) => (m.anillo ? `<span class="ring ${side}"></span>` : "");
+    holder.innerHTML = `<div class="big-planet" style="--c:${m.color}">${ring("back")}<canvas class="surface-gl"></canvas>${ring(
+      "front"
+    )}</div>`;
+    const el = holder.firstElementChild;
+    const canvas = el.querySelector("canvas");
+    const tex = PlanetTex.has(m, 1024) ? PlanetTex.generate(m, 1024).canvas : PlanetTex.generate(m, 512).canvas;
+    const gl = window.PlanetGL.create(canvas, tex, { color: m.color, tilt: TILT, period: 70, reduceMotion: RM(), rot0 });
+    if (!gl) {
+      const s = document.createElement("span");
+      s.className = "surface";
+      s.style.setProperty("--tex", `url(${PlanetTex.smallUrl(m)})`);
+      canvas.replaceWith(s);
+    }
+    function size() {
+      const d = holder.clientWidth;
+      el.style.width = el.style.height = d + "px";
+      el.style.setProperty("--size", d + "px");
+      if (gl) gl.resize(d);
+    }
+    size();
+    if (gl) gl.spin(true);
+    window.addEventListener("resize", size);
+    return {
+      el,
+      destroy() {
+        window.removeEventListener("resize", size);
+        if (gl) gl.destroy();
+      },
+    };
   }
 
   function viewTopic(m, t) {
     document.title = `${t.titulo} | ${m.nombre} | ${DATA.nombre}`;
-    if (big) fadeOutBig(500);
     starsTo(1, 1200);
     const sameCourse = m.temas.filter((x) => x.curso === t.curso);
     const idx = sameCourse.indexOf(t);
     const prev = sameCourse[idx - 1];
     const next = sameCourse[idx + 1];
+    const pdf = topicPdf(m, t);
 
     main.innerHTML = `
-      <article class="topic" style="--c:${m.color}">
+      <div class="read-progress" style="--c:${m.color}" aria-hidden="true"><span></span></div>
+      <article class="topic topic-page" style="--c:${m.color}">
         <nav class="crumbs" aria-label="Ruta">
           <a href="#/">${esc(DATA.nombre)}</a><span aria-hidden="true">/</span>
           <a href="#/${m.id}">${esc(m.nombre)}</a><span aria-hidden="true">/</span>
           <span aria-current="page">${esc(t.titulo)}</span>
         </nav>
-        <header class="topic-head">
-          ${planetCSS(m, "medium")}
-          <div>
-            <p class="topic-meta">${esc(m.nombre)}, ${courseName(t.curso)}, tema ${idx + 1}</p>
-            <h1 tabindex="-1">${esc(t.titulo)}</h1>
+        <header class="topic-hero">
+          <div class="hero-orb ${m.anillo ? "is-ringed" : ""}" aria-hidden="true">
+            <span class="orb-track"><span class="orb-moon"></span></span>
+            <div class="hero-planet"></div>
+          </div>
+          <div class="hero-text">
+            <p class="topic-meta"><a href="#/${m.id}">${esc(m.nombre)}</a>, ${courseName(t.curso)}</p>
+            <h1 tabindex="-1"><span class="hero-num">Tema ${idx + 1}</span>${esc(t.titulo)}</h1>
             <p class="topic-lead">${esc(t.resumen)}</p>
+            <ul class="hero-facts"></ul>
             ${
-              topicPdf(m, t)
-                ? `<p class="topic-pdf"><a class="back" href="${esc(topicPdf(m, t).url)}" download="${esc(
+              pdf
+                ? `<p class="topic-pdf"><a class="back" href="${esc(pdf.url)}" download="${esc(
                     pdfName(m.nombre, `${t.curso}º`, `Tema ${idx + 1} ${t.titulo}`)
                   )}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>Descargar en PDF <small>${plural(
-                    topicPdf(m, t).paginas,
+                    pdf.paginas,
                     "página",
                     "páginas"
-                  )}, ${peso(topicPdf(m, t).kb)}</small></a></p>`
+                  )}, ${peso(pdf.kb)}</small></a></p>`
                 : ""
             }
           </div>
         </header>
         <div class="topic-layout">
           <nav class="toc" aria-label="En este tema">
-            <h2>En este tema</h2>
-            <ul id="toc"></ul>
+            <button type="button" class="toc-fab" aria-expanded="false" aria-controls="toc">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+              <span class="toc-fab-t">Índice del tema</span>
+            </button>
+            <div class="toc-panel">
+              <h2>En este tema</h2>
+              <ul id="toc"></ul>
+            </div>
           </nav>
           <div class="prose" id="prose">${t.contenido || placeholderBody()}</div>
         </div>
         <nav class="pager" aria-label="Temas del curso">
-          ${prev ? `<a class="prev" href="#/${m.id}/${prev.id}"><span>Tema anterior</span>${esc(prev.titulo)}</a>` : "<span></span>"}
+          ${
+            prev
+              ? `<a class="prev" href="#/${m.id}/${prev.id}"><span>Tema anterior</span>${esc(prev.titulo)}</a>`
+              : `<a class="prev" href="#/${m.id}"><span>Volver al planeta</span>${esc(m.nombre)}</a>`
+          }
           ${
             next
               ? `<a class="next" href="#/${m.id}/${next.id}"><span>Tema siguiente</span>${esc(next.titulo)}</a>`
@@ -1066,19 +1250,90 @@
       </article>`;
 
     const article = main.querySelector(".topic");
-    anim(article, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0px)" }], {
-      duration: 900,
-      easing: EASE_OUT,
-    });
+    const prose = article.querySelector("#prose");
 
-    buildToc();
+    // Datos rápidos del tema, sacados del propio contenido.
+    const nSec = prose.querySelectorAll("h2").length;
+    const nSol = prose.querySelectorAll("details.sol").length;
+    const words = (prose.textContent || "").trim().split(/\s+/).length;
+    let mins = Math.max(1, Math.round(words / 180));
+    if (mins > 10) mins = Math.round(mins / 5) * 5;
+    const facts = [];
+    if (t.contenido) {
+      if (nSec) facts.push(`<li><b>${nSec}</b> ${nSec === 1 ? "apartado" : "apartados"}</li>`);
+      if (nSol) facts.push(`<li><b>${nSol}</b> ${nSol === 1 ? "ejercicio" : "ejercicios"} con solución</li>`);
+      facts.push(`<li>Unos <b>${mins}</b> min de lectura</li>`);
+    }
+    article.querySelector(".hero-facts").innerHTML = facts.join("");
+
+    // Cada apartado lleva su número, para situarse de un vistazo.
+    prose.querySelectorAll("h2").forEach((h, i) => {
+      h.insertAdjacentHTML("afterbegin", `<span class="sec-n" aria-hidden="true">${i + 1}</span>`);
+    });
+    smoothDetails(prose);
+
+    // Planeta de la cabecera. Si venimos del planeta grande, viaja hasta aquí.
+    const holder = article.querySelector(".hero-planet");
+    let hero = null;
+    const b = big && big.id === m.id ? big : null;
+    if (big && !b) fadeOutBig(500);
+    const rot0 = b && b.gl ? b.gl.angle() : 0;
+    hero = heroPlanet(m, holder, rot0);
+
+    const unToc = buildToc();
+
+    const textParts = [...article.querySelectorAll(".crumbs, .hero-text > *, .hero-orb .orb-track, .topic-layout, .pager")];
+    if (b) {
+      big = null;
+      const r = holder.getBoundingClientRect();
+      const G = b.G;
+      const k = r.width / (2 * G.R);
+      hero.el.style.opacity = "0";
+      const fly = anim(
+        b.el,
+        [
+          { transform: "translate(0px, 0px) scale(1)" },
+          { transform: `translate(${r.left + r.width / 2 - G.cx}px, ${r.top + r.height / 2 - G.cy}px) scale(${k})` },
+        ],
+        { duration: 1300 }
+      );
+      done(fly).then(() => {
+        hero.el.style.opacity = "";
+        destroyBig(b);
+      });
+      textParts.forEach((el, j) =>
+        anim(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0px)" }], {
+          duration: 900,
+          delay: 700 + Math.min(j, 6) * 70,
+          easing: EASE_OUT,
+          fill: "backwards", // sin transform residual: el índice flotante necesita position: fixed real
+        })
+      );
+    } else {
+      anim(hero.el, [{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(1)" }], {
+        duration: 1400,
+        easing: EASE_OUT,
+      });
+      textParts.forEach((el, j) =>
+        anim(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0px)" }], {
+          duration: 900,
+          delay: 150 + Math.min(j, 6) * 70,
+          easing: EASE_OUT,
+          fill: "backwards",
+        })
+      );
+    }
 
     return {
       view: "topic",
+      id: m.id,
       async leave() {
         await done(anim(article, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: "ease" }));
       },
-      destroy() {},
+      destroy() {
+        unToc();
+        if (hero) hero.destroy();
+      },
     };
   }
 
@@ -1093,6 +1348,7 @@
     const name = (id) => esc(byId(id) ? byId(id).nombre : id);
 
     main.innerHTML = `
+      <div class="read-progress" style="--c:var(--line)" aria-hidden="true"><span></span></div>
       <article class="topic study" style="--c:var(--line)">
         <nav class="crumbs" aria-label="Ruta">
           <a href="#/">${esc(DATA.nombre)}</a><span aria-hidden="true">/</span>
@@ -1110,8 +1366,14 @@
         </header>
         <div class="topic-layout">
           <nav class="toc" aria-label="En esta página">
-            <h2>En esta página</h2>
-            <ul id="toc"></ul>
+            <button type="button" class="toc-fab" aria-expanded="false" aria-controls="toc">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+              <span class="toc-fab-t">Índice</span>
+            </button>
+            <div class="toc-panel">
+              <h2>En esta página</h2>
+              <ul id="toc"></ul>
+            </div>
           </nav>
           <div class="prose" id="prose">${E.contenido(icon, name)}</div>
         </div>
@@ -1125,15 +1387,18 @@
     anim(article, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0px)" }], {
       duration: 900,
       easing: EASE_OUT,
+      fill: "backwards",
     });
-    buildToc();
+    const unToc = buildToc();
     E.init(document.getElementById("prose"));
     return {
       view: "study",
       async leave() {
         await done(anim(article, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: "ease" }));
       },
-      destroy() {},
+      destroy() {
+        unToc();
+      },
     };
   }
 

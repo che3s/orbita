@@ -831,3 +831,229 @@ main:has(.pdf-menu[open]) { z-index: 3; }
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
   .sun { animation: none; }
 }
+
+/* ========== Página de tema: cabecera con planeta, índice que sigue la lectura y bloques luminosos ========== */
+.read-progress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 70; pointer-events: none; }
+.read-progress span {
+  display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c), transparent 70%), var(--c) 70%, #fff);
+  box-shadow: 0 0 12px var(--c), 0 0 3px color-mix(in oklab, var(--c), white 50%);
+}
+
+/* Cabecera: el planeta de la asignatura gira con una luna en órbita. */
+.topic-hero {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: clamp(24px, 4vw, 60px); margin: 26px 0 64px;
+}
+.hero-orb { position: relative; width: clamp(170px, 20vw, 250px); aspect-ratio: 1; }
+.hero-planet { position: absolute; inset: 20%; z-index: 2; }
+.hero-planet .big-planet { position: absolute; left: 0; top: 0; }
+.orb-track {
+  position: absolute; left: -4%; right: -4%; top: 34%; height: 32%; z-index: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--c), transparent 62%);
+  transform: rotate(var(--tilt));
+  animation: orb-z 16s linear infinite;
+}
+.orb-moon {
+  position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in oklab, var(--c), white 40%) 45%, var(--c));
+  box-shadow: 0 0 10px var(--c), 0 0 22px color-mix(in oklab, var(--c), transparent 50%);
+  offset-path: ellipse(50% 50% at 50% 50%); offset-rotate: 0deg;
+  animation: orb-run 16s linear infinite;
+}
+@keyframes orb-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+/* La luna pasa por detrás del planeta en la mitad alejada de su órbita. */
+@keyframes orb-z {
+  0%, 24.9% { z-index: 1; }
+  25%, 74.9% { z-index: 3; }
+  75%, 100% { z-index: 1; }
+}
+
+.hero-text { min-width: 0; }
+.topic-meta a { color: var(--c); text-decoration: none; }
+.topic-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.topic-page h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4.2rem); letter-spacing: -0.015em; line-height: 1.02;
+  text-shadow: 0 0 34px color-mix(in oklab, var(--c), transparent 55%);
+}
+.hero-num {
+  display: block; margin-bottom: 10px;
+  font-family: var(--sans); font-size: 1rem; letter-spacing: 0.01em; line-height: 1.2;
+  color: var(--c); text-shadow: 0 0 14px color-mix(in oklab, var(--c), transparent 40%);
+}
+.hero-facts {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 8px 26px;
+  padding: 0; margin: 22px 0 0; color: var(--muted); font-size: 0.95rem;
+}
+.hero-facts:empty { display: none; }
+.hero-facts li { display: inline-flex; align-items: baseline; gap: 6px; }
+.hero-facts b { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; color: var(--star); }
+
+/* Índice: una órbita vertical que se va llenando a medida que lees. */
+.toc-fab { display: none; }
+.toc-panel { position: relative; }
+.toc { top: 28px; }
+.toc ul {
+  position: relative; border-left: 0;
+  max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: none;
+  padding: 2px 0;
+}
+.toc ul::-webkit-scrollbar { display: none; }
+.toc ul::before, .toc ul::after {
+  content: ""; position: absolute; left: 7px; top: 10px; width: 1px; pointer-events: none;
+}
+.toc ul::before { bottom: 10px; background: var(--edge); }
+.toc ul::after {
+  height: calc((100% - 20px) * var(--read, 0));
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--c), transparent 60%), var(--c));
+  box-shadow: 0 0 8px var(--c);
+}
+.toc .toc-panel ul button,
+.study .toc ul button {
+  display: flex; align-items: flex-start; gap: 12px;
+  width: 100%; padding: 7px 10px 7px 0; border: 0; border-radius: 0;
+  color: var(--muted); line-height: 1.3; font-size: 0.93rem;
+  transition: color 0.5s ease;
+}
+.toc-dot {
+  position: relative; z-index: 1; flex: none; width: 15px; height: 15px; margin-top: 1px;
+  display: grid; place-items: center;
+}
+.toc-dot::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ink); border: 1.5px solid color-mix(in oklab, var(--muted), transparent 30%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+}
+.toc button.is-read .toc-dot::before { background: color-mix(in oklab, var(--c), var(--ink) 35%); border-color: transparent; }
+.toc button.is-active { color: var(--star); }
+.toc button.is-active .toc-dot::before {
+  transform: scale(1.45); background: color-mix(in oklab, var(--c), white 35%); border-color: transparent;
+  box-shadow: 0 0 10px var(--c), 0 0 20px color-mix(in oklab, var(--c), transparent 50%);
+}
+.toc button:hover { color: var(--star); }
+
+/* Apartados: cada uno arranca con su número en una luna luminosa. */
+.topic-page .prose h2,
+.study .prose h2 {
+  display: flex; align-items: center; gap: 14px;
+  padding-top: 1.1em; margin-top: 2.4em;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c), transparent 45%), transparent 75%) 0 0 / 100% 1px no-repeat;
+}
+.topic-page .prose > h2:first-child { margin-top: 0; }
+.sec-n {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--serif); font-size: 1rem; color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in oklab, var(--c), white 40%) 40%, var(--c) 85%);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--c), transparent 35%), 0 0 34px color-mix(in oklab, var(--c), transparent 75%);
+}
+
+/* Bloques de contenido: cristal oscuro con luz del color de la asignatura. */
+.topic-page .formula {
+  background:
+    radial-gradient(ellipse 60% 120% at 0% 50%, color-mix(in oklab, var(--c), transparent 84%), transparent 70%),
+    rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--edge); border-left: 2px solid var(--c); border-radius: 4px 16px 16px 4px;
+  box-shadow: -6px 0 22px -10px var(--c);
+}
+.topic-page .ejemplo {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--edge); border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012));
+  padding: 18px 20px 6px;
+}
+.topic-page .ejemplo::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--c), white 20%) 30%, transparent 80%);
+}
+.topic-page .ejemplo .ej-t {
+  display: inline-block; margin: 0 0 10px; padding: 2px 11px; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 700; letter-spacing: 0; text-transform: none;
+  background: color-mix(in oklab, var(--c), transparent 84%); color: color-mix(in oklab, var(--c), white 25%);
+}
+.topic-page .nota {
+  border: 1px solid rgba(242, 210, 140, 0.18); border-left: 2px solid var(--line); border-radius: 4px 14px 14px 4px;
+  background: radial-gradient(ellipse 60% 140% at 0% 50%, rgba(242, 210, 140, 0.1), transparent 70%), rgba(255, 255, 255, 0.02);
+}
+.topic-page .tabla {
+  border: 1px solid var(--edge); border-radius: 14px; background: rgba(255, 255, 255, 0.02); padding: 4px 6px;
+}
+.topic-page .prose th, .topic-page .prose td { border-bottom-color: var(--edge); }
+.topic-page .prose tr:last-child td { border-bottom: 0; }
+.topic-page .prose ol > li::marker { color: var(--c); font-family: var(--serif); }
+
+/* Soluciones desplegables */
+.sol summary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 14px 4px 12px; border: 1px solid color-mix(in oklab, var(--c), transparent 45%);
+  background: color-mix(in oklab, var(--c), transparent 92%);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.sol summary::before {
+  content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sol[open] summary::before { transform: rotate(45deg); }
+.sol summary:hover { background: color-mix(in oklab, var(--c), transparent 82%); box-shadow: 0 0 16px color-mix(in oklab, var(--c), transparent 70%); }
+.sol > div {
+  border: 1px solid var(--edge); border-left: 2px solid var(--c); border-radius: 4px 12px 12px 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Paso a otro tema */
+.pager { border-top: 0; padding-top: 0; }
+.pager a {
+  position: relative; padding: 18px 20px; border-radius: 16px;
+  border: 1px solid var(--edge); background: var(--glass);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pager a:hover {
+  border-color: color-mix(in oklab, var(--c, var(--line)), transparent 40%);
+  box-shadow: 0 0 26px color-mix(in oklab, var(--c, var(--line)), transparent 78%);
+  transform: translateY(-2px);
+}
+.pager a span::before { content: "← "; }
+.pager .next span::before { content: none; }
+.pager .next span::after { content: " →"; }
+
+@media (max-width: 900px) {
+  .topic-hero { grid-template-columns: 1fr; gap: 18px; margin: 18px 0 40px; }
+  .hero-orb { width: 150px; margin-left: -10px; }
+  .topic-page, .study { padding-bottom: 110px; }
+
+  /* En pantallas estrechas el índice es un botón flotante que abre una hoja desde abajo. */
+  .toc { position: static; }
+  .toc-fab {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 65;
+    transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 9px;
+    max-width: min(86vw, 420px); min-height: 46px; padding: 8px 18px 8px 14px;
+    font: inherit; font-size: 0.95rem; color: var(--star); cursor: pointer;
+    background: rgba(12, 15, 34, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid color-mix(in oklab, var(--c), transparent 55%); border-radius: 999px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 22px color-mix(in oklab, var(--c), transparent 78%);
+  }
+  .toc-fab { transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.5s; }
+  .toc:not(.is-past) .toc-fab { opacity: 0; visibility: hidden; transform: translate(-50%, 20px); }
+  .toc.is-past .toc-fab { transition-delay: 0s; }
+  .toc-fab svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; }
+  .toc-fab-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toc-panel {
+    position: fixed; left: 8px; right: 8px; bottom: 74px; z-index: 64;
+    max-height: 62vh; overflow-y: auto; padding: 16px 16px 10px;
+    background: rgba(10, 13, 30, 0.9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--edge); border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    opacity: 0; visibility: hidden; transform: translateY(14px);
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.45s;
+  }
+  .toc.is-open .toc-panel { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .toc .toc-panel ul { display: block; max-height: none; overflow: visible; }
+  .toc .toc-panel ul button { width: 100%; border: 0; border-radius: 0; padding: 8px 6px 8px 0; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-moon, .orb-track { animation: none; }
+}
+/* Si el planeta ya lleva anillos, la luna orbita sin dibujar su trayectoria. */
+.hero-orb.is-ringed .orb-track { border-color: transparent; }
