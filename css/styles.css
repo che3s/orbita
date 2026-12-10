@@ -109,7 +109,12 @@ body[data-view="topic"] .course-filter,
 body[data-view="pau"] .course-filter,
 body[data-view="exams"] .course-filter,
 body[data-view="lost"] .course-filter,
-body[data-view="study"] .course-filter { visibility: hidden; }
+body[data-view="study"] .course-filter,
+body[data-view="catalog"] .course-filter,
+body[data-view="ficha"] .course-filter { display: none; }
+body[data-view="catalog"] .nav-link,
+body[data-view="ficha"] .nav-link { color: var(--star); border-color: color-mix(in oklab, var(--line), transparent 50%); }
+.nav-link { text-decoration: none; }
 
 /* ========== Planetas pequeños (CSS) ========== */
 .planet {
@@ -642,7 +647,7 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 .topic-pdf small { color: var(--muted); font-size: 0.8rem; margin-left: 4px; }
 
 /* ========== Estudiar mejor ========== */
-.home-links { margin: 0 0 14px; }
+.home-links { margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 .study-icon { flex: none; width: 72px; height: 72px; margin-top: 6px; color: var(--line); }
 .study-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .study-icon .arc { stroke-width: 3; stroke-dasharray: 62 100; }
@@ -1057,3 +1062,248 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 }
 /* Si el planeta ya lleva anillos, la luna orbita sin dibujar su trayectoria. */
 .hero-orb.is-ringed .orb-track { border-color: transparent; }
+
+/* ========== Catálogo de asignaturas ========== */
+.catalog { max-width: 1180px; margin: 0 auto; padding: clamp(12px, 4vh, 40px) var(--gutter) 64px; }
+.cat-head { margin: 22px 0 30px; max-width: 760px; }
+.cat-head h1 {
+  font-size: clamp(2.2rem, 5vw, 3.8rem); letter-spacing: -0.015em; line-height: 1.04;
+  text-shadow: 0 0 34px rgba(242, 210, 140, 0.25);
+}
+
+/* Herramientas: buscar y filtrar, en una franja de cristal que se queda arriba. */
+.cat-tools {
+  position: sticky; top: 8px; z-index: 5;
+  display: grid; grid-template-columns: minmax(240px, 2fr) auto minmax(170px, 1fr) minmax(170px, 1fr);
+  gap: 14px; align-items: end;
+  padding: 14px 16px; border: 1px solid var(--edge); border-radius: 20px;
+  background: rgba(8, 10, 24, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > span:first-child { font-size: 0.85rem; color: var(--muted); }
+.field select, .search-box, .add-row input {
+  font: inherit; font-size: 0.95rem; color: var(--star);
+  min-height: 42px; width: 100%;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge); border-radius: 12px;
+}
+.field select {
+  appearance: none; -webkit-appearance: none; padding: 8px 34px 8px 12px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 54%, calc(100% - 12px) 54%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+.field select option { background: var(--panel); color: var(--star); }
+.search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.search-box svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+.search-box input {
+  flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 9px 0;
+}
+.search-box input::placeholder { color: color-mix(in oklab, var(--muted), transparent 30%); }
+.search-box:focus-within, .field select:focus-visible, .add-row input:focus-visible {
+  border-color: color-mix(in oklab, var(--line), transparent 30%); box-shadow: var(--glow); outline: 0;
+}
+.seg {
+  display: inline-flex; padding: 3px; gap: 2px; min-height: 42px;
+  border: 1px solid var(--edge); border-radius: 12px; background: rgba(255, 255, 255, 0.04);
+}
+.seg button {
+  font: inherit; font-size: 0.92rem; color: var(--muted); background: none; border: 0; border-radius: 9px;
+  padding: 0 14px; cursor: pointer; white-space: nowrap; transition: background-color 0.4s ease, color 0.4s ease;
+}
+.seg button:hover { color: var(--star); }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--ink); font-weight: 700; }
+
+.cat-note {
+  display: flex; gap: 10px; align-items: flex-start; max-width: 80ch;
+  margin: 18px 0 0; color: var(--muted); font-size: 0.95rem;
+}
+.cat-note svg { width: 20px; height: 20px; flex: none; margin-top: 2px; fill: none; stroke: var(--line); stroke-width: 1.7; stroke-linecap: round; }
+.cat-count { margin: 6px 0 0 30px; color: var(--muted); font-size: 0.9rem; }
+
+/* Cursos y modalidades: cada modalidad es una órbita con su color. */
+.curso-group > h2 {
+  font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 52px 0 6px;
+  display: flex; align-items: center; gap: 16px;
+}
+.curso-group > h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--edge), transparent); }
+.mod-group { margin: 30px 0 0; }
+.mod-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; max-width: 78ch; }
+.mod-head::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%; grid-row: 1; align-self: center;
+  background: var(--c); box-shadow: 0 0 12px var(--c);
+}
+.mod-head h3 { font-size: 1.3rem; color: color-mix(in oklab, var(--c), white 35%); }
+.mod-head p { grid-column: 2; margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+.card-grid {
+  list-style: none; padding: 0; margin: 14px 0 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;
+}
+.card-grid > li { position: relative; display: flex; }
+.sub-card {
+  position: relative; flex: 1; display: flex; flex-direction: column; gap: 6px;
+  padding: 16px 18px 16px; min-height: 132px;
+  border: 1px solid var(--edge); border-radius: 16px; overflow: hidden;
+  color: var(--star); text-decoration: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, color-mix(in oklab, var(--c), transparent 88%), transparent 70%),
+    rgba(255, 255, 255, 0.025);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, background-color 0.4s ease;
+}
+a.sub-card:hover, a.sub-card:focus-visible {
+  border-color: color-mix(in oklab, var(--c), transparent 45%);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--c), transparent 70%), 0 14px 36px -18px var(--c);
+}
+.sc-top { display: flex; align-items: center; gap: 10px; }
+/* Un planeta diminuto en su órbita: gira solo cuando apuntas a la tarjeta. */
+.sc-orbit {
+  position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--c), transparent 55%);
+}
+.sc-orbit::before {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in oklab, var(--c), white 30%) 40%, var(--c));
+  box-shadow: 0 0 8px var(--c);
+}
+.sc-orbit::after {
+  content: ""; position: absolute; left: 50%; top: -2.5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+  background: var(--star); transform-origin: 2px 15.5px;
+  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+a.sub-card:hover .sc-orbit::after { transform: rotate(300deg); }
+.sc-type { font-size: 0.8rem; color: var(--muted); }
+.sc-name { font-family: var(--serif); font-size: 1.15rem; line-height: 1.2; margin-top: 4px; }
+.sc-meta { font-size: 0.86rem; color: var(--muted); }
+.sc-match {
+  font-size: 0.84rem; color: color-mix(in oklab, var(--c), white 40%);
+  border-left: 2px solid var(--c); padding-left: 8px; margin-top: 2px;
+}
+.sc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.tag {
+  display: inline-block; font-size: 0.78rem; line-height: 1.5; padding: 1px 9px; border-radius: 999px;
+  border: 1px solid var(--edge); color: var(--muted); background: rgba(255, 255, 255, 0.03);
+}
+.tag.is-live { color: var(--ink); background: color-mix(in oklab, var(--c), white 25%); border-color: transparent; font-weight: 700; }
+.tag.is-res { color: color-mix(in oklab, var(--c), white 40%); border-color: color-mix(in oklab, var(--c), transparent 60%); }
+.sc-remove {
+  position: absolute; right: 10px; top: 10px; z-index: 2;
+  font: inherit; font-size: 0.78rem; color: var(--muted); background: var(--glass);
+  border: 1px solid var(--edge); border-radius: 999px; padding: 2px 10px; cursor: pointer;
+}
+.sc-remove:hover { color: var(--star); }
+.add-card { border-style: dashed; justify-content: center; gap: 8px; background: transparent; }
+.add-card label { font-family: var(--serif); font-size: 1.02rem; }
+.add-row { display: flex; gap: 8px; }
+.add-row input { padding: 8px 10px; }
+.add-row .back { flex: none; cursor: pointer; font: inherit; font-size: 0.9rem; }
+.add-card small { color: var(--muted); font-size: 0.8rem; }
+.cat-empty { margin: 48px 0; padding: 28px; border: 1px dashed var(--edge); border-radius: 18px; max-width: 560px; }
+.cat-empty p { margin: 0 0 6px; }
+.cat-empty p + p { color: var(--muted); }
+.cat-empty .back { margin-top: 12px; cursor: pointer; font: inherit; }
+
+/* ========== Ficha de asignatura ========== */
+.ficha-head { margin: 26px 0 54px; max-width: 860px; }
+.ficha-tipo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; margin: 16px 0 0; color: var(--muted); max-width: 70ch; }
+.ccaa-card {
+  margin-top: 26px; padding: 14px 18px; border-radius: 16px;
+  border: 1px solid rgba(242, 210, 140, 0.2);
+  background: radial-gradient(ellipse 50% 140% at 0% 50%, rgba(242, 210, 140, 0.09), transparent 70%), rgba(255, 255, 255, 0.02);
+}
+.ccaa-row { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 18px; align-items: center; }
+.ccaa-row p { margin: 0; font-size: 0.95rem; color: var(--muted); }
+
+.study-card {
+  position: relative; margin: 0 0 18px; padding: 18px 20px 8px;
+  border: 1px solid var(--edge); border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+}
+.study-card::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--c), white 20%) 30%, transparent 80%);
+}
+.sc-label { margin: 0 0 8px; font-size: 0.85rem; font-weight: 700; color: color-mix(in oklab, var(--c), white 30%); }
+.study-card > p { margin: 0 0 12px; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 14px; }
+.chips li {
+  font-size: 0.86rem; padding: 3px 11px; border-radius: 999px;
+  background: color-mix(in oklab, var(--c), transparent 86%); color: color-mix(in oklab, var(--c), white 45%);
+}
+.formulas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.ficha .formulas .formula { margin: 0; padding: 8px 14px; font-size: 1.02rem; }
+.ej-line { font-size: 0.97rem; }
+.ej-line strong { color: var(--star); }
+.ej-line a { color: color-mix(in oklab, var(--c), white 30%); }
+.no-res { color: var(--muted); font-size: 0.95rem; }
+.sb-intro { color: var(--muted); font-size: 0.95rem; }
+
+details.saberes { margin: 0 0 12px; border: 1px solid var(--edge); border-radius: 14px; background: rgba(255, 255, 255, 0.015); }
+details.saberes > summary {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  list-style: none; cursor: pointer; padding: 11px 16px; border-radius: 14px;
+  font-weight: 700; font-size: 0.95rem;
+}
+details.saberes > summary::-webkit-details-marker { display: none; }
+details.saberes > summary::before {
+  content: ""; width: 6px; height: 6px; flex: none; margin-right: 2px;
+  border-right: 1.5px solid var(--c); border-bottom: 1.5px solid var(--c);
+  transform: rotate(-45deg); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+details.saberes[open] > summary::before { transform: rotate(45deg); }
+details.saberes > summary small { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+details.saberes > summary:hover { background: rgba(255, 255, 255, 0.03); }
+.sb-list { margin: 0; padding: 2px 18px 14px 34px; font-size: 0.95rem; color: color-mix(in oklab, var(--star), var(--muted) 30%); }
+.sb-list li { margin: 0 0 7px; }
+.sb-list li::marker { color: color-mix(in oklab, var(--c), transparent 30%); }
+.sb-list .sb-h { list-style: none; margin: 14px 0 6px -16px; font-weight: 700; color: var(--star); }
+.sb-list .sb-h:first-child { margin-top: 6px; }
+.cr-n { font-family: var(--serif); color: var(--c); margin-right: 4px; }
+.amp-card {
+  margin: 0 0 12px; padding: 12px 16px; border-radius: 14px;
+  border: 1px solid rgba(242, 210, 140, 0.25); border-left: 2px solid var(--line);
+  background: rgba(242, 210, 140, 0.05);
+}
+.amp-card .sc-label { color: var(--line); }
+.amp-card ul { margin: 0; padding-left: 18px; }
+.amp-empty { font-size: 0.88rem; color: var(--muted); border-left: 2px dashed rgba(242, 210, 140, 0.4); padding-left: 10px; }
+
+.apuntes-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.apuntes-list a {
+  display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px;
+  border: 1px solid var(--edge); text-decoration: none; color: var(--muted);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.apuntes-list a:hover { border-color: color-mix(in oklab, var(--c), transparent 45%); box-shadow: 0 0 18px -6px var(--c); }
+.apuntes-list .moon { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--c), transparent 40%); }
+.apuntes-list .is-ready .moon { background: var(--c); border-color: transparent; box-shadow: 0 0 8px var(--c); }
+.apuntes-list strong { display: block; font-weight: 400; font-family: var(--serif); color: var(--star); line-height: 1.25; }
+.apuntes-list small { font-size: 0.82rem; }
+.comp-list { padding-left: 1.4em; }
+.comp-list > li { margin: 0 0 14px; }
+.comp-list > li > p { margin: 0 0 8px; }
+.pending { border: 1px dashed var(--edge); border-radius: 16px; padding: 16px 20px; }
+.pending p { margin: 0 0 8px; }
+.loading { color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .cat-tools { grid-template-columns: 1fr 1fr; position: static; }
+  .cat-tools .search-field { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .cat-tools { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; }
+  .card-grid { grid-template-columns: 1fr; }
+  .sub-card { min-height: 0; }
+  .ccaa-row { grid-template-columns: 1fr; gap: 10px; }
+  .cat-count { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-orbit::after { transition: none; }
+}
+/* En móviles estrechos la portada ya enlaza a las asignaturas: se deja sitio al filtro de curso. */
+@media (max-width: 480px) {
+  body[data-view="home"] .nav-link,
+  body[data-view="subject"] .nav-link { display: none; }
+}

@@ -443,7 +443,7 @@
             .join("")}
         </div>
         <div class="stage-key home-key">
-          <p class="home-links"><a class="back" href="#/estudiar">Estudiar mejor: técnicas y recursos</a></p>
+          <p class="home-links"><a class="back" href="#/asignaturas">Asignaturas y temario</a><a class="back" href="#/estudiar">Estudiar mejor</a></p>
           <h1 class="home-title" tabindex="-1">${esc(DATA.nombre)}</h1>
           <p class="lema">${esc(DATA.lema)}</p>
         </div>
@@ -1402,6 +1402,499 @@
     };
   }
 
+  // ---------- Catálogo LOMLOE: asignaturas por curso y modalidad ----------
+  const CAT = window.CATALOGO;
+  const CCAA = window.CCAA || [];
+  const RES = window.RESUMENES || {};
+  const RD_URL = "https://www.boe.es/eli/es/rd/2022/04/05/243";
+  const MEFP_URL =
+    "https://educagob.educacionfpydeportes.gob.es/curriculo/curriculo-lomloe/menu-curriculos-basicos/bachillerato/materias/desarrollo-materias.html";
+  const modById = (id) => CAT.MODALIDADES.find((x) => x.id === id);
+  const ccaaActual = () => CCAA.find((c) => c.id === localStorage.getItem("orbita-ccaa")) || null;
+  const TIPO = { comun: "Común", modalidad: "De modalidad", optativa: "Optativa" };
+  const cursoLargo = (c) => (c === 1 ? "1.º de Bachillerato" : "2.º de Bachillerato");
+
+  // El currículo oficial pesa medio mega: se carga solo al entrar en el catálogo.
+  let curriculoP = null;
+  function cargarCurriculo() {
+    if (window.CURRICULO) return Promise.resolve(window.CURRICULO);
+    if (!curriculoP) {
+      curriculoP = new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = "js/curriculo.js?v=" + (document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "1");
+        s.onload = () => resolve(window.CURRICULO);
+        s.onerror = () => resolve(null);
+        document.head.appendChild(s);
+      });
+    }
+    return curriculoP;
+  }
+  const curr = (a) => (a.boe && window.CURRICULO && window.CURRICULO.materias[a.boe]) || null;
+
+  // Optativas añadidas por el propio estudiante (las de su centro), guardadas en este navegador.
+  const misOptativas = () => {
+    try {
+      return JSON.parse(localStorage.getItem("orbita-optativas") || "[]");
+    } catch (e) {
+      return [];
+    }
+  };
+  function todasLasAsignaturas() {
+    const c = ccaaActual();
+    const extra = [];
+    if (c) {
+      c.optativas.forEach((o, i) =>
+        extra.push({ id: `ccaa-${c.id}-${i}`, nombre: o.nombre, curso: o.curso, tipo: "optativa", mods: ["optativas"], boe: null, nota: o.nota || `Optativa de ${c.nombre}.`, origen: "ccaa" })
+      );
+    }
+    misOptativas().forEach((o) =>
+      extra.push({ id: o.id, nombre: o.nombre, curso: o.curso, tipo: "optativa", mods: ["optativas"], boe: null, nota: "Añadida por ti: la oferta de tu centro.", origen: "propia" })
+    );
+    return CAT.ASIGNATURAS.concat(extra);
+  }
+  const planetasDe = (a) => [].concat(a.planeta || []);
+  function apuntesDe(a) {
+    return planetasDe(a).flatMap((p) => {
+      const m = DATA.materias.find((x) => x.id === p.id);
+      return m ? m.temas.filter((t) => t.curso === p.curso).map((t) => ({ m, t })) : [];
+    });
+  }
+  const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  function ccaaSelect(id) {
+    const c = ccaaActual();
+    return `<label class="field ccaa-field" for="${id}">
+        <span>Comunidad autónoma</span>
+        <select id="${id}" class="ccaa-select">
+          <option value="">Sin elegir: currículo estatal</option>
+          ${CCAA.map((x) => `<option value="${x.id}" ${c && c.id === x.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}
+        </select>
+      </label>`;
+  }
+  function onCcaa(root, rerender) {
+    root.querySelectorAll(".ccaa-select").forEach((s) =>
+      s.addEventListener("change", () => {
+        if (s.value) localStorage.setItem("orbita-ccaa", s.value);
+        else localStorage.removeItem("orbita-ccaa");
+        rerender();
+      })
+    );
+  }
+
+  // Estado de los filtros durante la visita.
+  const filtro = { curso: 0, mod: "", q: "" };
+
+  function viewCatalog() {
+    document.title = `Asignaturas | ${DATA.nombre}`;
+    if (big) fadeOutBig(500);
+    starsTo(1, 1200);
+
+    main.innerHTML = `
+      <article class="catalog">
+        <nav class="crumbs" aria-label="Ruta">
+          <a href="#/">${esc(DATA.nombre)}</a><span aria-hidden="true">/</span>
+          <span aria-current="page">Asignaturas</span>
+        </nav>
+        <header class="cat-head">
+          <h1 tabindex="-1">Asignaturas de Bachillerato</h1>
+          <p class="topic-lead">Todas las materias de 1.º y 2.º según la ordenación estatal (LOMLOE), por curso y modalidad. Cada una tiene sus bloques de contenido, resúmenes para estudiar y el currículo oficial.</p>
+        </header>
+        <div class="cat-tools" role="search">
+          <label class="field search-field" for="cat-q">
+            <span>Buscar</span>
+            <span class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input id="cat-q" type="search" autocomplete="off" placeholder="Asignatura o contenido: «derivadas», «Latín»…" value="${esc(filtro.q)}">
+            </span>
+          </label>
+          <div class="field">
+            <span id="cat-curso-l">Curso</span>
+            <div class="seg" role="group" aria-labelledby="cat-curso-l">
+              ${[0, 1, 2].map((c) => `<button type="button" data-curso="${c}" aria-pressed="${filtro.curso === c}">${c ? `${c}.º` : "Los dos"}</button>`).join("")}
+            </div>
+          </div>
+          <label class="field" for="cat-mod">
+            <span>Modalidad</span>
+            <select id="cat-mod">
+              <option value="">Todas</option>
+              ${CAT.MODALIDADES.map((x) => `<option value="${x.id}" ${filtro.mod === x.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}
+            </select>
+          </label>
+          ${ccaaSelect("cat-ccaa")}
+        </div>
+        <p class="cat-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span></span></p>
+        <p class="cat-count" aria-live="polite"></p>
+        <div class="cat-results"></div>
+      </article>`;
+
+    const root = main.querySelector(".catalog");
+    const results = root.querySelector(".cat-results");
+    const count = root.querySelector(".cat-count");
+    const note = root.querySelector(".cat-note span");
+    const input = root.querySelector("#cat-q");
+
+    function card(a, match) {
+      const mod = modById(a.mods[0]);
+      const cu = curr(a);
+      const ap = apuntesDe(a);
+      const listos = ap.filter((x) => x.t.contenido).length;
+      const meta = cu
+        ? `${plural(cu.saberes.length, "bloque", "bloques")}, ${plural(cu.competencias.length, "competencia", "competencias")}`
+        : a.origen === "propia"
+        ? "Optativa de tu centro"
+        : "Currículo autonómico";
+      const resumen = RES[a.id] ? `<span class="tag is-res">Resúmenes</span>` : "";
+      const apuntes = listos ? `<span class="tag is-live">${plural(listos, "tema", "temas")} con apuntes</span>` : "";
+      return `<li><a class="sub-card" href="#/asignatura/${a.id}" style="--c:${mod.color}">
+          <span class="sc-top"><span class="sc-orbit" aria-hidden="true"></span><span class="sc-type">${TIPO[a.tipo]}${
+        a.mods.length > 1 ? `, ${a.mods.map((m) => modById(m).corto).join(" y ")}` : ""
+      }</span></span>
+          <span class="sc-name">${esc(a.nombre)}</span>
+          <span class="sc-meta">${meta}</span>
+          ${match ? `<span class="sc-match">Contiene: ${esc(match)}</span>` : ""}
+          ${resumen || apuntes ? `<span class="sc-tags">${apuntes}${resumen}</span>` : ""}
+        </a>${
+        a.origen === "propia"
+          ? `<button type="button" class="sc-remove" data-del="${a.id}" aria-label="Quitar ${esc(a.nombre)}">Quitar</button>`
+          : ""
+      }</li>`;
+    }
+
+    function matchOf(a, q) {
+      if (!q) return { ok: true };
+      if (sinTildes(a.nombre).includes(q)) return { ok: true };
+      const cu = curr(a);
+      if (cu) {
+        for (const b of cu.saberes) {
+          if (sinTildes(b.t).includes(q)) return { ok: true, match: `${b.id}. ${b.t}` };
+          const it = b.items.find((i) => sinTildes(i.t).includes(q));
+          if (it) return { ok: true, match: it.t.length > 90 ? it.t.slice(0, 88) + "…" : it.t };
+        }
+      }
+      const r = RES[a.id];
+      if (r) for (const k in r) if (sinTildes([r[k].resumen, ...(r[k].clave || [])].join(" ")).includes(q)) return { ok: true, match: (r[k].clave || [])[0] || "" };
+      return { ok: false };
+    }
+
+    function render() {
+      const c = ccaaActual();
+      note.textContent = c
+        ? `Comunidad elegida: ${c.nombre}. Su concreción del currículo todavía no está cargada en Órbita, así que ves el currículo estatal. La oferta real de optativas y materias de modalidad depende de tu centro.`
+        : "Sin comunidad elegida: ves los saberes básicos estatales. Tu comunidad puede ampliar o concretar el temario, y la oferta de optativas y materias de modalidad varía según la comunidad y el centro.";
+      const q = sinTildes(filtro.q.trim());
+      const lista = todasLasAsignaturas().filter((a) => {
+        if (filtro.curso && a.curso !== filtro.curso) return false;
+        if (filtro.mod && !a.mods.includes(filtro.mod)) return false;
+        if (a.cooficial && c && !c.cooficial) return false;
+        return true;
+      });
+      const vistos = new Set();
+      const html = [1, 2]
+        .filter((cu) => !filtro.curso || filtro.curso === cu)
+        .map((cu) => {
+          const grupos = CAT.MODALIDADES.map((mod) => {
+            const items = lista
+              .filter((a) => a.curso === cu && a.mods.includes(mod.id))
+              .map((a) => ({ a, m: matchOf(a, q) }))
+              .filter((x) => x.m.ok);
+            items.forEach((x) => vistos.add(x.a.id));
+            const showAdd = mod.id === "optativas" && !q;
+            if (!items.length && !showAdd) return "";
+            const nota = CAT.NOTAS_MODALIDAD[mod.id];
+            return `<section class="mod-group" style="--c:${mod.color}">
+                <header class="mod-head">
+                  <h3>${esc(mod.nombre)}</h3>
+                  <p>${esc(mod.desc)}${nota ? ` ${esc(nota)}` : ""}</p>
+                </header>
+                <ul class="card-grid">${items.map((x) => card(x.a, x.m.match)).join("")}${
+              showAdd
+                ? `<li><form class="sub-card add-card" data-curso="${cu}">
+                    <label for="opt-${cu}">Añadir una optativa de tu centro</label>
+                    <span class="add-row"><input id="opt-${cu}" name="nombre" required maxlength="80" placeholder="Por ejemplo, Psicología"><button type="submit" class="back">Añadir</button></span>
+                    <small>Se guarda solo en este navegador.</small>
+                  </form></li>`
+                : ""
+            }</ul>
+              </section>`;
+          }).join("");
+          return grupos ? `<section class="curso-group"><h2>${cursoLargo(cu)}</h2>${grupos}</section>` : "";
+        })
+        .join("");
+      results.innerHTML =
+        html && vistos.size
+          ? html
+          : `<div class="cat-empty"><p>Ninguna asignatura coincide${q ? ` con «${esc(filtro.q.trim())}»` : ""}.</p><p>Prueba con otra palabra o quita los filtros.</p><button type="button" class="back" data-clear>Quitar filtros</button></div>`;
+      count.textContent = plural(vistos.size, "asignatura", "asignaturas");
+    }
+
+    root.querySelectorAll(".seg button").forEach((b) =>
+      b.addEventListener("click", () => {
+        filtro.curso = Number(b.dataset.curso);
+        root.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        render();
+      })
+    );
+    root.querySelector("#cat-mod").addEventListener("change", (e) => {
+      filtro.mod = e.target.value;
+      render();
+    });
+    let tq;
+    input.addEventListener("input", () => {
+      clearTimeout(tq);
+      tq = setTimeout(() => {
+        filtro.q = input.value;
+        render();
+      }, 120);
+    });
+    onCcaa(root, render);
+    results.addEventListener("click", (e) => {
+      const del = e.target.closest("[data-del]");
+      if (del) {
+        localStorage.setItem("orbita-optativas", JSON.stringify(misOptativas().filter((o) => o.id !== del.dataset.del)));
+        render();
+      }
+      if (e.target.closest("[data-clear]")) {
+        Object.assign(filtro, { curso: 0, mod: "", q: "" });
+        input.value = "";
+        root.querySelector("#cat-mod").value = "";
+        root.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.curso === "0")));
+        render();
+      }
+    });
+    results.addEventListener("submit", (e) => {
+      const f = e.target.closest(".add-card");
+      if (!f) return;
+      e.preventDefault();
+      const nombre = f.nombre.value.trim();
+      if (!nombre) return;
+      const o = { id: "propia-" + Date.now().toString(36), nombre, curso: Number(f.dataset.curso) };
+      localStorage.setItem("orbita-optativas", JSON.stringify(misOptativas().concat(o)));
+      render();
+    });
+
+    render();
+    cargarCurriculo().then(() => {
+      if (main.contains(results)) render();
+    });
+    anim(root, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0px)" }], {
+      duration: 800,
+      easing: EASE_OUT,
+      fill: "backwards",
+    });
+
+    return {
+      view: "catalog",
+      async leave() {
+        await done(anim(root, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease" }));
+      },
+      destroy() {},
+    };
+  }
+
+  // ---------- Ficha de una asignatura: bloques, resúmenes, currículo y comunidad ----------
+  function viewFicha(id) {
+    const a = todasLasAsignaturas().find((x) => x.id === id);
+    if (big) fadeOutBig(500);
+    starsTo(1, 1200);
+    if (!a) return viewNotFound();
+    document.title = `${a.nombre} | ${DATA.nombre}`;
+    const mod = modById(a.mods[0]);
+
+    main.innerHTML = `
+      <div class="read-progress" style="--c:${mod.color}" aria-hidden="true"><span></span></div>
+      <article class="topic topic-page ficha" style="--c:${mod.color}">
+        <nav class="crumbs" aria-label="Ruta">
+          <a href="#/">${esc(DATA.nombre)}</a><span aria-hidden="true">/</span>
+          <a href="#/asignaturas">Asignaturas</a><span aria-hidden="true">/</span>
+          <span aria-current="page">${esc(a.nombre)}</span>
+        </nav>
+        <header class="ficha-head">
+          <p class="topic-meta">${cursoLargo(a.curso)}, ${a.mods.map((m) => esc(modById(m).nombre)).join(" y ")}</p>
+          <h1 tabindex="-1">${esc(a.nombre)}</h1>
+          <p class="ficha-tipo"><span class="tag">${TIPO[a.tipo]}</span>${a.nota ? `<span>${esc(a.nota)}</span>` : ""}</p>
+          <ul class="hero-facts"></ul>
+          <div class="ccaa-card"></div>
+        </header>
+        <div class="topic-layout">
+          <nav class="toc" aria-label="En esta asignatura">
+            <button type="button" class="toc-fab" aria-expanded="false" aria-controls="toc">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+              <span class="toc-fab-t">Índice</span>
+            </button>
+            <div class="toc-panel">
+              <h2>En esta asignatura</h2>
+              <ul id="toc"></ul>
+            </div>
+          </nav>
+          <div class="prose" id="prose"><p class="loading">Cargando el currículo…</p></div>
+        </div>
+        <nav class="pager" aria-label="Más">
+          <a class="prev" href="#/asignaturas"><span>Volver</span>Todas las asignaturas</a>
+          ${planetasDe(a).length ? `<a class="next" href="#/${planetasDe(a)[0].id}"><span>Explorar</span>El planeta de ${esc(DATA.materias.find((m) => m.id === planetasDe(a)[0].id).nombre)}</a>` : "<span></span>"}
+        </nav>
+      </article>`;
+
+    const article = main.querySelector(".ficha");
+    const prose = article.querySelector("#prose");
+    const facts = article.querySelector(".hero-facts");
+    const ccaaCard = article.querySelector(".ccaa-card");
+    let unToc = () => {};
+
+    function renderCcaa() {
+      const c = ccaaActual();
+      let txt;
+      if (a.cooficial) {
+        txt = c
+          ? c.cooficial
+            ? `En ${c.nombre} esta materia es la de ${c.cooficial}. Su currículo lo fija la comunidad y todavía no está cargado en Órbita.`
+            : `${c.nombre} no tiene lengua cooficial: esta materia no se cursa allí.`
+          : "Elige tu comunidad: esta materia solo existe donde hay lengua cooficial, y su currículo lo fija cada comunidad.";
+      } else if (!a.boe) {
+        txt = c
+          ? `El currículo de esta materia lo concreta ${c.nombre}${c.ministerio ? " (gestionada por el Ministerio)" : ""}. Todavía no está cargado en Órbita.`
+          : "El currículo de esta materia lo concreta cada administración educativa. Elige tu comunidad para adaptarlo cuando esté disponible.";
+      } else {
+        txt = c
+          ? `Ves los saberes básicos estatales. ${c.nombre}${c.ministerio ? ", cuyo currículo establece el Ministerio," : ""} puede ampliarlos o concretarlos: ${
+              Object.keys(c.ampliaciones).length ? "abajo verás sus ampliaciones marcadas aparte." : "su concreción todavía no está cargada en Órbita, así que revisa el temario de tu centro."
+            }`
+          : "Ves los saberes básicos estatales del Real Decreto 243/2022. Elige tu comunidad: su temario puede ampliarlos o concretarlos.";
+      }
+      ccaaCard.innerHTML = `<div class="ccaa-row">${ccaaSelect("ficha-ccaa")}<p>${txt}</p></div>`;
+      onCcaa(ccaaCard, () => {
+        renderCcaa();
+        renderBody();
+      });
+    }
+
+    function bloqueHtml(b, r, amp) {
+      const items = b.items
+        .map((i) => (i.h ? `<li class="sb-h">${esc(i.t)}</li>` : `<li>${esc(i.t)}</li>`))
+        .join("");
+      const n = b.items.filter((i) => !i.h).length;
+      const temas = r && r.temas ? apuntesDe(a).filter((x) => r.temas.includes(x.t.id)) : [];
+      return `<h2 id="b-${b.id}"><span class="sec-n" aria-hidden="true">${b.id}</span>${esc(b.t)}</h2>
+        ${
+          r
+            ? `<div class="study-card">
+                <p class="sc-label">Resumen para estudiar</p>
+                <p>${esc(r.resumen)}</p>
+                ${r.clave ? `<ul class="chips" aria-label="Conceptos clave">${r.clave.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>` : ""}
+                ${r.formulas ? `<div class="formulas">${r.formulas.map((f) => `<p class="formula">${esc(f)}</p>`).join("")}</div>` : ""}
+                ${r.ejemplo ? `<p class="ej-line"><strong>Ejemplo.</strong> ${esc(r.ejemplo)}</p>` : ""}
+                ${r.ejercicio ? `<p class="ej-line"><strong>Practica.</strong> ${esc(r.ejercicio)}</p>` : ""}
+                ${
+                  temas.length
+                    ? `<p class="ej-line"><strong>Apuntes en Órbita:</strong> ${temas
+                        .map((x) => `<a href="#/${x.m.id}/${x.t.id}">${esc(x.t.titulo)}</a>${x.t.contenido ? "" : " (pendiente)"}`)
+                        .join(", ")}</p>`
+                    : ""
+                }
+              </div>`
+            : `<p class="no-res">Todavía no hay resumen de Órbita para este bloque. Abajo tienes lo que fija el currículo estatal.</p>`
+        }
+        ${b.intro ? `<p class="sb-intro">${esc(b.intro)}</p>` : ""}
+        <details class="saberes" ${r ? "" : "open"}>
+          <summary>Saberes básicos estatales <small>${plural(n, "saber", "saberes")}, RD 243/2022</small></summary>
+          <ul class="sb-list">${items}</ul>
+        </details>
+        ${amp}`;
+    }
+
+    function renderBody() {
+      unToc();
+      const cu = curr(a);
+      const c = ccaaActual();
+      const r = RES[a.id] || {};
+      const ap = apuntesDe(a);
+      const f = [];
+      if (cu) {
+        f.push(`<li><b>${cu.saberes.length}</b> ${cu.saberes.length === 1 ? "bloque" : "bloques"}</li>`);
+        f.push(`<li><b>${cu.competencias.length}</b> competencias específicas</li>`);
+        f.push(`<li><b>${cu.criterios.reduce((n, x) => n + x.items.length, 0)}</b> criterios de evaluación</li>`);
+      }
+      if (ap.length) f.push(`<li><b>${ap.filter((x) => x.t.contenido).length}</b> de ${ap.length} temas con apuntes</li>`);
+      facts.innerHTML = f.join("");
+
+      let html = "";
+      if (ap.length) {
+        html += `<h2 id="apuntes">Apuntes en Órbita</h2>
+          <p>Los temas de Órbita que trabajan esta materia. Los marcados como pendientes se irán publicando.</p>
+          <ul class="apuntes-list">${ap
+            .map(
+              (x) => `<li class="${x.t.contenido ? "is-ready" : ""}"><a href="#/${x.m.id}/${x.t.id}" style="--c:${x.m.color}">
+                <span class="moon" aria-hidden="true"></span><span><strong>${esc(x.t.titulo)}</strong><small>${esc(x.m.nombre)}, ${
+                x.t.contenido ? "disponible" : "pendiente"
+              }</small></span></a></li>`
+            )
+            .join("")}</ul>`;
+      }
+      if (cu) {
+        html += cu.saberes
+          .map((b) => {
+            const ampl = c && c.ampliaciones[a.id] ? c.ampliaciones[a.id].filter((x) => x.bloque === b.id) : [];
+            const amp = ampl.length
+              ? `<div class="amp-card"><p class="sc-label">Ampliación de ${esc(c.nombre)}</p><ul>${ampl.map((x) => `<li>${esc(x.texto)}</li>`).join("")}</ul></div>`
+              : c
+              ? `<p class="amp-empty">Ampliación de ${esc(c.nombre)}: pendiente de añadir.</p>`
+              : "";
+            return bloqueHtml(b, r[b.id], amp);
+          })
+          .join("");
+        html += `<h2 id="competencias">Competencias y criterios de evaluación</h2>
+          <p>Lo que se espera que sepas hacer al terminar el curso. Cada competencia se evalúa con sus criterios.</p>
+          <ol class="comp-list">${cu.competencias
+            .map((txt, i) => {
+              const cr = cu.criterios.find((x) => x.c === i + 1);
+              return `<li><p>${esc(txt)}</p>${
+                cr && cr.items.length
+                  ? `<details class="saberes"><summary>Criterios de evaluación <small>${cr.items.length}</small></summary><ul class="sb-list">${cr.items
+                      .map(([n, t]) => `<li><span class="cr-n">${n}</span> ${esc(t)}</li>`)
+                      .join("")}</ul></details>`
+                  : ""
+              }</li>`;
+            })
+            .join("")}</ol>`;
+      } else if (window.CURRICULO || !a.boe) {
+        html += `<h2 id="curriculo">Currículo</h2>
+          <div class="pending"><p><strong>Esta materia no tiene saberes básicos estatales.</strong></p>
+          <p>${a.cooficial ? "Las lenguas cooficiales tienen currículo propio en cada comunidad." : "Su currículo lo concreta cada comunidad autónoma o el centro."} Cuando esté disponible en Órbita, aparecerá aquí organizado en bloques.</p></div>`;
+      }
+      html += `<h2 id="fuentes">Fuentes y adaptación</h2>
+        <p>${
+          cu
+            ? `Los bloques, saberes, competencias y criterios proceden del Anexo II del <a href="${RD_URL}" rel="noopener" target="_blank">Real Decreto 243/2022</a>; puedes consultarlos también en la <a href="${MEFP_URL}" rel="noopener" target="_blank">web del Ministerio</a>. Los resúmenes, ejemplos y ejercicios son de Órbita.`
+            : `La ordenación estatal del Bachillerato está en el <a href="${RD_URL}" rel="noopener" target="_blank">Real Decreto 243/2022</a> y en la <a href="${MEFP_URL}" rel="noopener" target="_blank">web del Ministerio</a>. El currículo de esta materia lo publica tu comunidad en su boletín oficial.`
+        }</p>
+        <p>Los temarios, ponderaciones y exámenes de la PAU los decide cada comunidad y los publica su universidad o consejería: consúltalos allí.</p>`;
+
+      prose.innerHTML = html;
+      unToc = buildToc();
+    }
+
+    renderCcaa();
+    if (window.CURRICULO || !a.boe) renderBody();
+    else
+      cargarCurriculo().then(() => {
+        if (main.contains(prose)) renderBody();
+      });
+
+    anim(article, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0px)" }], {
+      duration: 800,
+      easing: EASE_OUT,
+      fill: "backwards",
+    });
+    return {
+      view: "ficha",
+      async leave() {
+        await done(anim(article, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease" }));
+      },
+      destroy() {
+        unToc();
+      },
+    };
+  }
+
   // ---------- Vista: no encontrado ----------
   function viewNotFound() {
     document.title = `Página no encontrada | ${DATA.nombre}`;
@@ -1421,6 +1914,8 @@
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     if (!parts.length) return { view: "home" };
     if (parts[0] === "estudiar") return parts.length === 1 && window.Estudiar ? { view: "study" } : { view: "lost" };
+    if (parts[0] === "asignaturas" && parts.length === 1 && window.CATALOGO) return { view: "catalog" };
+    if (parts[0] === "asignatura" && parts.length === 2 && window.CATALOGO) return { view: "ficha", id: parts[1] };
     if (parts[0] === SUN.id) {
       if (parts.length === 1) return { view: "pau" };
       const pm = DATA.materias.find((x) => x.id === parts[1]);
@@ -1467,6 +1962,8 @@
     else if (target.view === "pau") current = viewPau();
     else if (target.view === "exams") current = viewExams(target.m);
     else if (target.view === "study") current = viewStudy();
+    else if (target.view === "catalog") current = viewCatalog();
+    else if (target.view === "ficha") current = viewFicha(target.id);
     else current = viewNotFound();
 
     if (prev) {
