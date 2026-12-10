@@ -3,6 +3,10 @@
  * básicos del Real Decreto 243/2022. Están redactados para estudiar: no son
  * texto oficial. El texto oficial de cada bloque está en js/curriculo.js.
  *
+ * Este archivo tiene las primeras asignaturas; el resto está repartido por áreas en
+ * js/resumenes-comunes.js, js/resumenes-ciencias.js, js/resumenes-humanidades.js y
+ * js/resumenes-artes.js, que se cargan después y amplían window.RESUMENES.
+ *
  * Formato: RESUMENES[idAsignatura][letraBloque] = {
  *   resumen    párrafo con la idea central del bloque
  *   clave      conceptos clave (lista corta)
