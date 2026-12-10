@@ -1307,3 +1307,54 @@ details.saberes > summary:hover { background: rgba(255, 255, 255, 0.03); }
   body[data-view="home"] .nav-link,
   body[data-view="subject"] .nav-link { display: none; }
 }
+
+/* ========== Tu sistema solar ========== */
+.sys-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px;
+  margin: 18px 0 0; padding: 12px 16px; border-radius: 16px;
+  border: 1px solid rgba(242, 210, 140, 0.22);
+  background: radial-gradient(ellipse 40% 160% at 0% 50%, rgba(242, 210, 140, 0.1), transparent 70%), rgba(255, 255, 255, 0.02);
+}
+.sys-bar p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.sys-bar strong { color: var(--line); font-weight: 700; margin-right: 6px; }
+.sys-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sys-actions .back { font: inherit; font-size: 0.88rem; cursor: pointer; }
+.sys-actions .is-go { color: var(--line); border-color: rgba(242, 210, 140, 0.35); }
+.back:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.back:disabled:hover { color: var(--muted); border-color: var(--edge); }
+
+/* Botón de cada tarjeta: el anillo se enciende cuando la asignatura es uno de tus planetas. */
+.sc-pin {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 0.78rem; color: var(--muted); cursor: pointer;
+  padding: 3px 10px 3px 7px; border-radius: 999px;
+  border: 1px solid var(--edge); background: rgba(8, 10, 24, 0.7);
+  transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+.sc-pin svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.sc-pin:hover { color: var(--star); border-color: color-mix(in oklab, var(--c), transparent 40%); }
+.sc-pin[aria-pressed="true"] {
+  color: var(--ink); font-weight: 700; border-color: transparent;
+  background: color-mix(in oklab, var(--c), white 25%);
+  box-shadow: 0 0 14px -2px var(--c);
+}
+.sc-pin[aria-pressed="true"] svg circle { fill: currentColor; }
+.card-grid > li.is-in .sub-card { border-color: color-mix(in oklab, var(--c), transparent 55%); }
+.card-grid > li:not(.is-in) .sub-card { background: rgba(255, 255, 255, 0.02); }
+/* Deja sitio abajo al botón del sistema solar. */
+.card-grid .sub-card:not(.add-card) { padding-bottom: 52px; }
+
+.ficha-actions { margin: 18px 0 0; }
+.sys-toggle { font: inherit; font-size: 0.92rem; cursor: pointer; gap: 7px; }
+.sys-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.sys-toggle[aria-pressed="true"] { color: var(--line); border-color: rgba(242, 210, 140, 0.4); }
+.sys-toggle[aria-pressed="true"] svg circle { fill: currentColor; }
+
+.sys-note { margin: 10px 0 0; color: var(--muted); font-size: 0.92rem; }
+.sys-note a { color: var(--line); text-underline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .sys-bar { padding: 12px; }
+  .sys-actions { width: 100%; }
+}

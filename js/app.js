@@ -224,13 +224,13 @@
   // ---------- Vista: sistema solar ----------
   let orbitTime = 0;
 
-  function startOrrery(scene, course) {
+  function startOrrery(scene, planets) {
     const svg = scene.querySelector(".orbits");
     const bodies = [...scene.querySelectorAll(".body")];
     const sunEl = scene.querySelector(".sun");
     const toggle = document.querySelector(".motion-toggle");
-    const n = DATA.materias.length;
-    const phase = DATA.materias.map((_, i) => i * 2.39996 + 0.6);
+    const n = planets.length;
+    const phase = planets.map((_, i) => i * 2.39996 + 0.6);
 
     let paused = RM() || localStorage.getItem("orbita-pausa") === "1";
     let hover = false;
@@ -254,12 +254,12 @@
       const rxMax = Math.max(80, Math.min(W / 2 - labelRoom, (H / 2 - vRoom) / tilt));
       const scale = Math.max(narrow ? 0.42 : 0.6, Math.min(1, rxMax / 460));
       const cy = narrow ? H / 2 + 24 : H / 2;
-      const orbits = DATA.materias.map((m, i) => {
-        const rx = rxMax * (0.27 + (0.73 * i) / (n - 1));
+      const orbits = planets.map((m, i) => {
+        const rx = rxMax * (0.27 + 0.73 * (n > 1 ? i / (n - 1) : 0.5));
         return {
           rx,
           ry: rx * tilt,
-          size: Math.round((16 + Math.min(m.temas.length, 12) * 2.4) * scale),
+          size: Math.round((16 + Math.min(m.tamano || m.temas.length, 12) * 2.4) * scale),
           speed: 0.085 * Math.pow((rxMax * 0.27) / rx, 1.5),
         };
       });
@@ -424,6 +424,13 @@
   function viewHome(ctx) {
     const course = getCourse();
     document.title = `${DATA.nombre} | Bachillerato`;
+    const planets = window.CATALOGO ? planetasSistema(course) : DATA.materias;
+    const propio = window.CATALOGO && !!sistemaGuardado();
+    const etiqueta = (m) => {
+      if (!m.generado) return plural(topicsFor(m, course).length, "tema", "temas");
+      const cu = curr(m.asig);
+      return cu ? plural(cu.saberes.length, "bloque", "bloques") : `${m.asig.curso}.º`;
+    };
 
     main.innerHTML = `
       <section class="stage home-stage">
@@ -432,12 +439,12 @@
           <a class="sun" href="#/pau" aria-label="${esc(DATA.pau.nombre)}: exámenes de prueba">
             <span class="sun-label" aria-hidden="true">${esc(DATA.pau.nombre)}<small>Exámenes de prueba</small></span>
           </a>
-          ${DATA.materias
+          ${planets
             .map((m) => {
-              const n = topicsFor(m, course).length;
-              return `<a class="body ${n ? "" : "is-empty"}" href="#/${m.id}" data-id="${m.id}">
+              const empty = !m.generado && !topicsFor(m, course).length;
+              return `<a class="body ${empty ? "is-empty" : ""} ${m.generado ? "is-new" : ""}" href="#/${m.id}" data-id="${m.id}">
                 ${planetCSS(m)}
-                <span class="body-label"><span class="name-full">${esc(m.nombre)}</span><span class="name-short">${esc(m.corto || m.nombre)}</span><small>${plural(n, "tema", "temas")}</small></span>
+                <span class="body-label"><span class="name-full">${esc(m.nombre)}</span><span class="name-short">${esc(m.corto || m.nombre)}</span><small>${etiqueta(m)}</small></span>
               </a>`;
             })
             .join("")}
@@ -446,6 +453,13 @@
           <p class="home-links"><a class="back" href="#/asignaturas">Asignaturas y temario</a><a class="back" href="#/estudiar">Estudiar mejor</a></p>
           <h1 class="home-title" tabindex="-1">${esc(DATA.nombre)}</h1>
           <p class="lema">${esc(DATA.lema)}</p>
+          ${
+            !planets.length
+              ? `<p class="sys-note">${course ? `No hay asignaturas de ${course}.º en tu sistema solar.` : "Tu sistema solar está vacío."} <a href="#/asignaturas">Elige tus asignaturas</a></p>`
+              : propio
+              ? `<p class="sys-note">Tu sistema solar: ${plural(planets.length, "planeta", "planetas")}. <a href="#/asignaturas">Cambiar asignaturas</a></p>`
+              : ""
+          }
         </div>
         <p class="stage-hint">Pulsa un planeta para ver sus temas. Arrastra para girar el sistema.</p>
         <button type="button" class="motion-toggle"></button>
@@ -453,14 +467,25 @@
 
     const scene = main.querySelector(".scene");
     const overlays = [...main.querySelectorAll(".stage-key, .stage-hint, .motion-toggle")];
-    const orr = startOrrery(scene, course);
+    const orr = startOrrery(scene, planets);
     let leaving = false;
+    // Los planetas nuevos muestran cuántos bloques tienen cuando llega el currículo.
+    if (planets.some((m) => m.generado)) {
+      PlanetTex.warm(planets.filter((m) => m.generado), 1024);
+      if (!window.CURRICULO)
+        cargarCurriculo().then(() =>
+          planets.forEach((m, j) => {
+            if (m.generado) orr.bodies[j].querySelector(".body-label small").textContent = etiqueta(m);
+          })
+        );
+    }
 
     // Llegada.
-    if ((ctx.from === "subject" || ctx.from === "pau") && big && big.id === ctx.fromId) {
+    const fromI = planets.findIndex((m) => m.id === ctx.fromId);
+    if ((ctx.from === "subject" || ctx.from === "pau") && big && big.id === ctx.fromId && (ctx.fromId === SUN.id || fromI >= 0)) {
       // Alejamiento: el astro grande vuelve a su sitio mientras el sistema reaparece.
       const isSun = ctx.fromId === SUN.id;
-      const i = DATA.materias.findIndex((m) => m.id === ctx.fromId);
+      const i = fromI;
       const b = big;
       big = null;
       const G = b.G;
@@ -512,7 +537,7 @@
       if (leaving) return;
       leaving = true;
       const isSun = i < 0;
-      const m = isSun ? SUN : DATA.materias[i];
+      const m = isSun ? SUN : planets[i];
       orr.freeze();
       const p = isSun ? orr.sunPos() : orr.posOf(i);
       const G = subjectGeometry(m);
@@ -838,6 +863,7 @@
 
   // ---------- Vista: planeta con sus temas en órbita ----------
   function viewSubject(m) {
+    if (m.generado) return viewGenerado(m);
     const ready = m.temas.filter((t) => t.contenido).length;
     const entry = (t, num) => ({
       href: `#/${m.id}/${t.id}`,
@@ -1461,6 +1487,130 @@
   }
   const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+  // ---------- Tu sistema solar: qué asignaturas aparecen como planetas en la portada ----------
+  // Se elige en la página de asignaturas y se guarda en este navegador. Sin elegir nada,
+  // la portada muestra los planetas de siempre (las asignaturas que ya tienen apuntes en Órbita).
+  const SIS_KEY = "orbita-sistema";
+  function sistemaGuardado() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SIS_KEY));
+      return Array.isArray(v) ? v : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function sistemaIds() {
+    return sistemaGuardado() || CAT.ASIGNATURAS.filter((a) => a.planeta).map((a) => a.id);
+  }
+  function guardarSistema(ids) {
+    localStorage.setItem(SIS_KEY, JSON.stringify([...new Set(ids)]));
+  }
+
+  // Planetas nuevos para las asignaturas que aún no tienen uno: color de su modalidad con un
+  // matiz propio, y superficie y anillos decididos por su nombre (siempre los mismos).
+  function hashStr(s) {
+    let h = 2166136261;
+    for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+    return h >>> 0;
+  }
+  function matiz(hex, dh, dl) {
+    const n = parseInt(hex.slice(1), 16);
+    let [r, g, b] = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let h = 0;
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + dh + 360) % 360;
+    const L = Math.max(0.35, Math.min(0.8, l + dl / 100));
+    const c = (1 - Math.abs(2 * L - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m0 = L - c / 2;
+    const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return "#" + [r1, g1, b1].map((v) => Math.round((v + m0) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+  const generados = new Map();
+  function planetaDe(a) {
+    if (generados.has(a.id)) return generados.get(a.id);
+    const h = hashStr(a.id);
+    const mod = modById(a.mods[0]);
+    const m = {
+      id: a.id,
+      nombre: a.nombre,
+      corto: a.corto,
+      color: matiz(mod.color, (h % 61) - 30, ((h >>> 8) % 17) - 8),
+      superficie: ["bandas", "rocosa", "continentes"][(h >>> 4) % 3],
+      anillo: (h >>> 12) % 5 === 0,
+      descripcion: `${TIPO[a.tipo]} de ${cursoLargo(a.curso)}. ${a.nota || mod.desc}`,
+      temas: [],
+      tamano: 8,
+      generado: true,
+      asig: a,
+    };
+    generados.set(a.id, m);
+    return m;
+  }
+  // Las lunas de un planeta nuevo son los bloques de saberes básicos de su asignatura.
+  function prepararGenerado(m) {
+    const cu = curr(m.asig);
+    const r = RES[m.asig.id] || {};
+    m.temas = cu
+      ? cu.saberes.map((b) => ({
+          id: b.id,
+          curso: m.asig.curso,
+          titulo: b.t,
+          resumen: r[b.id] ? r[b.id].resumen : `${plural(b.items.filter((i) => !i.h).length, "saber básico", "saberes básicos")} del currículo estatal.`,
+          contenido: r[b.id] ? true : null,
+          href: `#/asignatura/${m.asig.id}/${b.id}`,
+        }))
+      : [];
+  }
+  // Planetas de la portada, en orden: los de Órbita primero y después los nuevos.
+  function planetasSistema(course) {
+    const v = sistemaGuardado();
+    if (!v) return DATA.materias.slice();
+    const sel = todasLasAsignaturas().filter((a) => v.includes(a.id) && (!course || a.curso === course));
+    const ids = new Set(sel.flatMap((a) => planetasDe(a).map((p) => p.id)));
+    const out = DATA.materias.filter((m) => ids.has(m.id));
+    sel.filter((a) => !planetasDe(a).length && !out.some((m) => m.id === a.id)).forEach((a) => out.push(planetaDe(a)));
+    return out;
+  }
+  function viewGenerado(m) {
+    prepararGenerado(m);
+    const a = m.asig;
+    const conRes = m.temas.filter((t) => t.contenido).length;
+    return orbitView({
+      body: m,
+      view: "subject",
+      docTitle: `${a.nombre} | ${DATA.nombre}`,
+      navLabel: `Bloques de ${a.nombre}`,
+      description: m.descripcion,
+      keyHtml: `
+        <div class="key-actions">
+          <a class="back" href="#/">${BACK_HOME}</a>
+          <a class="back" href="#/asignatura/${a.id}"><span>Ficha<span class="lg"> de la asignatura</span></span></a>
+        </div>
+        <h1 tabindex="-1">${esc(a.nombre)}</h1>
+        <p class="subject-stats">${
+          m.temas.length
+            ? `${cursoLargo(a.curso)}: ${plural(m.temas.length, "bloque", "bloques")}, ${conRes} con resumen`
+            : `${cursoLargo(a.curso)}. Su temario lo fija tu comunidad o tu centro.`
+        }</p>
+        ${m.temas.length ? `<p class="moon-legend"><span class="dot is-ready"></span>Con resumen<span class="dot"></span>Solo currículo oficial</p>` : ""}`,
+      groups() {
+        return [
+          {
+            head: null,
+            entries: m.temas.map((t) => ({
+              href: t.href,
+              title: t.titulo,
+              ready: !!t.contenido,
+              num: t.id,
+              cap: { meta: `Bloque ${t.id}, ${t.contenido ? "con resumen de Órbita" : "currículo oficial"}`, title: t.titulo, sum: t.resumen },
+            })),
+          },
+        ];
+      },
+    });
+  }
+
   function ccaaSelect(id) {
     const c = ccaaActual();
     return `<label class="field ccaa-field" for="${id}">
@@ -1522,6 +1672,7 @@
           </label>
           ${ccaaSelect("cat-ccaa")}
         </div>
+        <div class="sys-bar" aria-live="polite"></div>
         <p class="cat-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span></span></p>
         <p class="cat-count" aria-live="polite"></p>
         <div class="cat-results"></div>
@@ -1532,6 +1683,16 @@
     const count = root.querySelector(".cat-count");
     const note = root.querySelector(".cat-note span");
     const input = root.querySelector("#cat-q");
+    const bar = root.querySelector(".sys-bar");
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sys]");
+      if (!b) return;
+      const k = b.dataset.sys;
+      if (k === "add") guardarSistema(sistemaIds().concat(visibles));
+      else if (k === "clear") guardarSistema([]);
+      else localStorage.removeItem(SIS_KEY);
+      render();
+    });
 
     function card(a, match) {
       const mod = modById(a.mods[0]);
@@ -1545,7 +1706,8 @@
         : "Currículo autonómico";
       const resumen = RES[a.id] ? `<span class="tag is-res">Resúmenes</span>` : "";
       const apuntes = listos ? `<span class="tag is-live">${plural(listos, "tema", "temas")} con apuntes</span>` : "";
-      return `<li><a class="sub-card" href="#/asignatura/${a.id}" style="--c:${mod.color}">
+      const on = sis.has(a.id);
+      return `<li class="${on ? "is-in" : ""}"><a class="sub-card" href="#/asignatura/${a.id}" style="--c:${mod.color}">
           <span class="sc-top"><span class="sc-orbit" aria-hidden="true"></span><span class="sc-type">${TIPO[a.tipo]}${
         a.mods.length > 1 ? `, ${a.mods.map((m) => modById(m).corto).join(" y ")}` : ""
       }</span></span>
@@ -1555,9 +1717,9 @@
           ${resumen || apuntes ? `<span class="sc-tags">${apuntes}${resumen}</span>` : ""}
         </a>${
         a.origen === "propia"
-          ? `<button type="button" class="sc-remove" data-del="${a.id}" aria-label="Quitar ${esc(a.nombre)}">Quitar</button>`
+          ? `<button type="button" class="sc-remove" data-del="${a.id}" aria-label="Borrar ${esc(a.nombre)} de la lista">Borrar</button>`
           : ""
-      }</li>`;
+      }<button type="button" class="sc-pin" data-pin="${a.id}" aria-pressed="${on}" aria-label="${esc(a.nombre)} en tu sistema solar" style="--c:${mod.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-18 12 12)"/></svg><span>${on ? "En tu sistema" : "Añadir"}</span></button></li>`;
     }
 
     function matchOf(a, q) {
@@ -1576,7 +1738,29 @@
       return { ok: false };
     }
 
+    let sis = new Set();
+    let visibles = [];
+    function renderBar() {
+      const ids = sistemaIds();
+      const valid = new Set(todasLasAsignaturas().map((a) => a.id));
+      const n = ids.filter((id) => valid.has(id)).length;
+      const nuevos = visibles.filter((id) => !sis.has(id)).length;
+      const p = planetasSistema(0).length;
+      bar.innerHTML = `
+        <p><strong>Tu sistema solar</strong> ${
+          sistemaGuardado()
+            ? `${plural(n, "asignatura", "asignaturas")}, ${plural(p, "planeta", "planetas")}.`
+            : "Ahora muestra las asignaturas con apuntes en Órbita. Marca las tuyas con «Añadir»."
+        }</p>
+        <span class="sys-actions">
+          <button type="button" class="back" data-sys="add" ${nuevos ? "" : "disabled"}>Añadir las que ves${nuevos ? ` (${nuevos})` : ""}</button>
+          <button type="button" class="back" data-sys="clear" ${n ? "" : "disabled"}>Vaciar</button>
+          ${sistemaGuardado() ? `<button type="button" class="back" data-sys="reset">Restablecer</button>` : ""}
+          <a class="back is-go" href="#/">Ver el sistema solar</a>
+        </span>`;
+    }
     function render() {
+      sis = new Set(sistemaIds());
       const c = ccaaActual();
       note.textContent = c
         ? `Comunidad elegida: ${c.nombre}. Su concreción del currículo todavía no está cargada en Órbita, así que ves el currículo estatal. La oferta real de optativas y materias de modalidad depende de tu centro.`
@@ -1625,6 +1809,8 @@
           ? html
           : `<div class="cat-empty"><p>Ninguna asignatura coincide${q ? ` con «${esc(filtro.q.trim())}»` : ""}.</p><p>Prueba con otra palabra o quita los filtros.</p><button type="button" class="back" data-clear>Quitar filtros</button></div>`;
       count.textContent = plural(vistos.size, "asignatura", "asignaturas");
+      visibles = [...vistos];
+      renderBar();
     }
 
     root.querySelectorAll(".seg button").forEach((b) =>
@@ -1648,9 +1834,19 @@
     });
     onCcaa(root, render);
     results.addEventListener("click", (e) => {
+      const pin = e.target.closest("[data-pin]");
+      if (pin) {
+        const id = pin.dataset.pin;
+        const ids = sistemaIds();
+        guardarSistema(ids.includes(id) ? ids.filter((x) => x !== id) : ids.concat(id));
+        render();
+        const again = results.querySelector(`[data-pin="${id}"]`);
+        if (again) again.focus();
+      }
       const del = e.target.closest("[data-del]");
       if (del) {
         localStorage.setItem("orbita-optativas", JSON.stringify(misOptativas().filter((o) => o.id !== del.dataset.del)));
+        if (sistemaGuardado()) guardarSistema(sistemaIds().filter((x) => x !== del.dataset.del));
         render();
       }
       if (e.target.closest("[data-clear]")) {
@@ -1669,6 +1865,7 @@
       if (!nombre) return;
       const o = { id: "propia-" + Date.now().toString(36), nombre, curso: Number(f.dataset.curso) };
       localStorage.setItem("orbita-optativas", JSON.stringify(misOptativas().concat(o)));
+      guardarSistema(sistemaIds().concat(o.id)); // si la cursas, es uno de tus planetas
       render();
     });
 
@@ -1692,7 +1889,7 @@
   }
 
   // ---------- Ficha de una asignatura: bloques, resúmenes, currículo y comunidad ----------
-  function viewFicha(id) {
+  function viewFicha(id, bloque) {
     const a = todasLasAsignaturas().find((x) => x.id === id);
     if (big) fadeOutBig(500);
     starsTo(1, 1200);
@@ -1713,6 +1910,7 @@
           <h1 tabindex="-1">${esc(a.nombre)}</h1>
           <p class="ficha-tipo"><span class="tag">${TIPO[a.tipo]}</span>${a.nota ? `<span>${esc(a.nota)}</span>` : ""}</p>
           <ul class="hero-facts"></ul>
+          <p class="ficha-actions"><button type="button" class="back sys-toggle"></button></p>
           <div class="ccaa-card"></div>
         </header>
         <div class="topic-layout">
@@ -1730,7 +1928,11 @@
         </div>
         <nav class="pager" aria-label="Más">
           <a class="prev" href="#/asignaturas"><span>Volver</span>Todas las asignaturas</a>
-          ${planetasDe(a).length ? `<a class="next" href="#/${planetasDe(a)[0].id}"><span>Explorar</span>El planeta de ${esc(DATA.materias.find((m) => m.id === planetasDe(a)[0].id).nombre)}</a>` : "<span></span>"}
+          ${
+            planetasDe(a).length
+              ? `<a class="next" href="#/${planetasDe(a)[0].id}"><span>Explorar</span>El planeta de ${esc(DATA.materias.find((m) => m.id === planetasDe(a)[0].id).nombre)}</a>`
+              : `<a class="next" href="#/${a.id}"><span>Explorar</span>Su planeta y sus bloques</a>`
+          }
         </nav>
       </article>`;
 
@@ -1738,7 +1940,26 @@
     const prose = article.querySelector("#prose");
     const facts = article.querySelector(".hero-facts");
     const ccaaCard = article.querySelector(".ccaa-card");
+    const sysBtn = article.querySelector(".sys-toggle");
     let unToc = () => {};
+    function renderSys() {
+      const on = sistemaIds().includes(a.id);
+      sysBtn.setAttribute("aria-pressed", String(on));
+      sysBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-18 12 12)"/></svg><span>${on ? "En tu sistema solar" : "Añadir a tu sistema solar"}</span>`;
+    }
+    sysBtn.addEventListener("click", () => {
+      const ids = sistemaIds();
+      guardarSistema(ids.includes(a.id) ? ids.filter((x) => x !== a.id) : ids.concat(a.id));
+      renderSys();
+    });
+    renderSys();
+    // Si se llega desde una luna del planeta, se baja hasta ese bloque.
+    function irABloque() {
+      if (!bloque) return;
+      const h = prose.querySelector(`#b-${CSS.escape(bloque)}`);
+      bloque = null;
+      if (h) requestAnimationFrame(() => h.scrollIntoView({ block: "start" }));
+    }
 
     function renderCcaa() {
       const c = ccaaActual();
@@ -1870,6 +2091,7 @@
 
       prose.innerHTML = html;
       unToc = buildToc();
+      irABloque();
     }
 
     renderCcaa();
@@ -1915,7 +2137,8 @@
     if (!parts.length) return { view: "home" };
     if (parts[0] === "estudiar") return parts.length === 1 && window.Estudiar ? { view: "study" } : { view: "lost" };
     if (parts[0] === "asignaturas" && parts.length === 1 && window.CATALOGO) return { view: "catalog" };
-    if (parts[0] === "asignatura" && parts.length === 2 && window.CATALOGO) return { view: "ficha", id: parts[1] };
+    if (parts[0] === "asignatura" && (parts.length === 2 || parts.length === 3) && window.CATALOGO)
+      return { view: "ficha", id: parts[1], bloque: parts[2] || null };
     if (parts[0] === SUN.id) {
       if (parts.length === 1) return { view: "pau" };
       const pm = DATA.materias.find((x) => x.id === parts[1]);
@@ -1923,6 +2146,10 @@
     }
     const m = DATA.materias.find((x) => x.id === parts[0]);
     if (m && parts.length === 1) return { view: "subject", m };
+    if (!m && parts.length === 1 && window.CATALOGO) {
+      const a = todasLasAsignaturas().find((x) => x.id === parts[0] && !planetasDe(x).length);
+      if (a) return { view: "subject", m: planetaDe(a) };
+    }
     const t = m && parts.length === 2 ? m.temas.find((x) => x.id === parts[1]) : null;
     if (t) return { view: "topic", m, t };
     return { view: "lost" };
@@ -1946,6 +2173,11 @@
       return;
     }
 
+    // Los planetas nuevos necesitan el currículo para saber cuáles son sus bloques.
+    if (target.view === "subject" && target.m.generado && !window.CURRICULO) {
+      await cargarCurriculo();
+      if (my !== token) return;
+    }
     if (prev && prev.leave) {
       await prev.leave(target.view);
       if (my !== token) return;
@@ -1963,7 +2195,7 @@
     else if (target.view === "exams") current = viewExams(target.m);
     else if (target.view === "study") current = viewStudy();
     else if (target.view === "catalog") current = viewCatalog();
-    else if (target.view === "ficha") current = viewFicha(target.id);
+    else if (target.view === "ficha") current = viewFicha(target.id, target.bloque);
     else current = viewNotFound();
 
     if (prev) {

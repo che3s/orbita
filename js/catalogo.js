@@ -11,6 +11,7 @@
  *   mods     modalidades o vías en las que aparece (ids de MODALIDADES)
  *   boe      clave en js/curriculo.js (null si el currículo lo fija cada comunidad)
  *   planeta  { id, curso } (o una lista) si tiene planeta y apuntes en Órbita
+ *   corto    (opcional) nombre breve para el planeta en pantallas pequeñas
  *   nota     aclaración breve (elección entre materias, disponibilidad...)
  */
 window.CATALOGO = (function () {
@@ -36,39 +37,39 @@ window.CATALOGO = (function () {
 
   const ASIGNATURAS = [
     // ---------- Comunes ----------
-    A("educacion-fisica", "Educación Física", 1, "comun", ["comunes"], "Educación Física"),
+    A("educacion-fisica", "Educación Física", 1, "comun", ["comunes"], "Educación Física", { corto: "Ed. Física" }),
     A("filosofia", "Filosofía", 1, "comun", ["comunes"], "Filosofía", { planeta: { id: "filosofia", curso: 1 } }),
     A("lengua-1", "Lengua Castellana y Literatura I", 1, "comun", ["comunes"], "Lengua Castellana y Literatura I", { planeta: { id: "lengua", curso: 1 } }),
     A("lengua-extranjera-1", "Lengua Extranjera I", 1, "comun", ["comunes"], "Lengua Extranjera I", { planeta: { id: "ingles", curso: 1 }, nota: "En Órbita, los apuntes publicados son de inglés." }),
-    A("lengua-cooficial-1", "Lengua Cooficial y Literatura I", 1, "comun", ["comunes"], null, { nota: COOF, cooficial: true }),
-    A("historia-espana", "Historia de España", 2, "comun", ["comunes"], "Historia de España"),
-    A("historia-filosofia", "Historia de la Filosofía", 2, "comun", ["comunes"], "Historia de la Filosofía", { planeta: { id: "filosofia", curso: 2 } }),
+    A("lengua-cooficial-1", "Lengua Cooficial y Literatura I", 1, "comun", ["comunes"], null, { nota: COOF, cooficial: true , corto: "Lengua cooficial I" }),
+    A("historia-espana", "Historia de España", 2, "comun", ["comunes"], "Historia de España", { corto: "Hª de España" }),
+    A("historia-filosofia", "Historia de la Filosofía", 2, "comun", ["comunes"], "Historia de la Filosofía", { planeta: { id: "filosofia", curso: 2 } , corto: "Hª de la Filosofía" }),
     A("lengua-2", "Lengua Castellana y Literatura II", 2, "comun", ["comunes"], "Lengua Castellana y Literatura II", { planeta: { id: "lengua", curso: 2 } }),
     A("lengua-extranjera-2", "Lengua Extranjera II", 2, "comun", ["comunes"], "Lengua Extranjera II", { planeta: { id: "ingles", curso: 2 }, nota: "En Órbita, los apuntes publicados son de inglés." }),
-    A("lengua-cooficial-2", "Lengua Cooficial y Literatura II", 2, "comun", ["comunes"], null, { nota: COOF, cooficial: true }),
+    A("lengua-cooficial-2", "Lengua Cooficial y Literatura II", 2, "comun", ["comunes"], null, { nota: COOF, cooficial: true , corto: "Lengua cooficial II" }),
 
     // ---------- Artes plásticas, imagen y diseño ----------
     A("dibujo-artistico-1", "Dibujo Artístico I", 1, "modalidad", ["artes-plasticas"], "Dibujo Artístico I"),
-    A("cultura-audiovisual", "Cultura Audiovisual", 1, "modalidad", ["artes-plasticas", "artes-musica"], "Cultura Audiovisual", { nota: "Aparece en las dos vías de Artes." }),
-    A("dibujo-tecnico-artes-1", "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño I", 1, "modalidad", ["artes-plasticas"], "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño I"),
-    A("proyectos-artisticos", "Proyectos Artísticos", 1, "modalidad", ["artes-plasticas"], "Proyectos Artísticos"),
+    A("cultura-audiovisual", "Cultura Audiovisual", 1, "modalidad", ["artes-plasticas", "artes-musica"], "Cultura Audiovisual", { nota: "Aparece en las dos vías de Artes." , corto: "Cultura Audiovisual" }),
+    A("dibujo-tecnico-artes-1", "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño I", 1, "modalidad", ["artes-plasticas"], "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño I", { corto: "Dibujo Técnico Artes I" }),
+    A("proyectos-artisticos", "Proyectos Artísticos", 1, "modalidad", ["artes-plasticas"], "Proyectos Artísticos", { corto: "Proyectos Artísticos" }),
     A("volumen", "Volumen", 1, "modalidad", ["artes-plasticas"], "Volumen"),
     A("dibujo-artistico-2", "Dibujo Artístico II", 2, "modalidad", ["artes-plasticas"], "Dibujo Artístico II"),
-    A("dibujo-tecnico-artes-2", "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño II", 2, "modalidad", ["artes-plasticas"], "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño II"),
+    A("dibujo-tecnico-artes-2", "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño II", 2, "modalidad", ["artes-plasticas"], "Dibujo Técnico Aplicado a las Artes Plásticas y al Diseño II", { corto: "Dibujo Técnico Artes II" }),
     A("diseno", "Diseño", 2, "modalidad", ["artes-plasticas"], "Diseño"),
-    A("fundamentos-artisticos", "Fundamentos Artísticos", 2, "modalidad", ["artes-plasticas"], "Fundamentos Artísticos"),
-    A("tecnicas-expresion", "Técnicas de Expresión Gráfico-plástica", 2, "modalidad", ["artes-plasticas"], "Técnicas de Expresión Gráfico-plástica"),
+    A("fundamentos-artisticos", "Fundamentos Artísticos", 2, "modalidad", ["artes-plasticas"], "Fundamentos Artísticos", { corto: "Fundamentos Artísticos" }),
+    A("tecnicas-expresion", "Técnicas de Expresión Gráfico-plástica", 2, "modalidad", ["artes-plasticas"], "Técnicas de Expresión Gráfico-plástica", { corto: "Técnicas gráfico-plásticas" }),
 
     // ---------- Música y artes escénicas ----------
-    A("analisis-musical-1", "Análisis Musical I", 1, "modalidad", ["artes-musica"], "Análisis Musical I"),
+    A("analisis-musical-1", "Análisis Musical I", 1, "modalidad", ["artes-musica"], "Análisis Musical I", { corto: "Análisis Musical I" }),
     A("artes-escenicas-1", "Artes Escénicas I", 1, "modalidad", ["artes-musica"], "Artes Escénicas I"),
-    A("coro-1", "Coro y Técnica Vocal I", 1, "modalidad", ["artes-musica"], "Coro y Técnica Vocal I"),
-    A("lenguaje-musical", "Lenguaje y Práctica Musical", 1, "modalidad", ["artes-musica"], "Lenguaje y Práctica Musical"),
-    A("analisis-musical-2", "Análisis Musical II", 2, "modalidad", ["artes-musica"], "Análisis Musical II"),
+    A("coro-1", "Coro y Técnica Vocal I", 1, "modalidad", ["artes-musica"], "Coro y Técnica Vocal I", { corto: "Coro I" }),
+    A("lenguaje-musical", "Lenguaje y Práctica Musical", 1, "modalidad", ["artes-musica"], "Lenguaje y Práctica Musical", { corto: "Lenguaje Musical" }),
+    A("analisis-musical-2", "Análisis Musical II", 2, "modalidad", ["artes-musica"], "Análisis Musical II", { corto: "Análisis Musical II" }),
     A("artes-escenicas-2", "Artes Escénicas II", 2, "modalidad", ["artes-musica"], "Artes Escénicas II"),
-    A("coro-2", "Coro y Técnica Vocal II", 2, "modalidad", ["artes-musica"], "Coro y Técnica Vocal II"),
-    A("historia-musica", "Historia de la Música y de la Danza", 2, "modalidad", ["artes-musica"], "Historia de la Música y de la Danza"),
-    A("literatura-dramatica", "Literatura Dramática", 2, "modalidad", ["artes-musica"], "Literatura Dramática"),
+    A("coro-2", "Coro y Técnica Vocal II", 2, "modalidad", ["artes-musica"], "Coro y Técnica Vocal II", { corto: "Coro II" }),
+    A("historia-musica", "Historia de la Música y de la Danza", 2, "modalidad", ["artes-musica"], "Historia de la Música y de la Danza", { corto: "Hª Música y Danza" }),
+    A("literatura-dramatica", "Literatura Dramática", 2, "modalidad", ["artes-musica"], "Literatura Dramática", { corto: "Lit. Dramática" }),
 
     // ---------- Ciencias y Tecnología ----------
     A("matematicas-1", "Matemáticas I", 1, "modalidad", ["ciencias"], "Matemáticas I", { planeta: { id: "matematicas", curso: 1 } }),
@@ -85,28 +86,28 @@ window.CATALOGO = (function () {
     A("tecnologia-2", "Tecnología e Ingeniería II", 2, "modalidad", ["ciencias"], "Tecnología e Ingeniería II", { planeta: { id: "tecnologia", curso: 2 } }),
 
     // ---------- General ----------
-    A("matematicas-generales", "Matemáticas Generales", 1, "modalidad", ["general"], "Matemáticas Generales"),
-    A("economia-emprendimiento", "Economía, Emprendimiento y Actividad Empresarial", 1, "modalidad", ["general"], "Economía, Emprendimiento y Actividad Empresarial"),
+    A("matematicas-generales", "Matemáticas Generales", 1, "modalidad", ["general"], "Matemáticas Generales", { corto: "Mat. Generales" }),
+    A("economia-emprendimiento", "Economía, Emprendimiento y Actividad Empresarial", 1, "modalidad", ["general"], "Economía, Emprendimiento y Actividad Empresarial", { corto: "Economía y Emprendimiento" }),
     A("ciencias-generales", "Ciencias Generales", 2, "modalidad", ["general"], "Ciencias Generales"),
-    A("movimientos-culturales", "Movimientos Culturales y Artísticos", 2, "modalidad", ["general"], "Movimientos Culturales y Artísticos"),
+    A("movimientos-culturales", "Movimientos Culturales y Artísticos", 2, "modalidad", ["general"], "Movimientos Culturales y Artísticos", { corto: "Mov. Culturales" }),
 
     // ---------- Humanidades y Ciencias Sociales ----------
     A("latin-1", "Latín I", 1, "modalidad", ["humanidades"], "Latín I", { nota: "En Humanidades y Ciencias Sociales se cursa Latín I o Matemáticas Aplicadas a las Ciencias Sociales I." }),
-    A("macs-1", "Matemáticas Aplicadas a las Ciencias Sociales I", 1, "modalidad", ["humanidades"], "Matemáticas Aplicadas a las Ciencias Sociales I", { nota: "En Humanidades y Ciencias Sociales se cursa Latín I o Matemáticas Aplicadas a las Ciencias Sociales I." }),
+    A("macs-1", "Matemáticas Aplicadas a las Ciencias Sociales I", 1, "modalidad", ["humanidades"], "Matemáticas Aplicadas a las Ciencias Sociales I", { nota: "En Humanidades y Ciencias Sociales se cursa Latín I o Matemáticas Aplicadas a las Ciencias Sociales I." , corto: "Mat. CCSS I" }),
     A("economia", "Economía", 1, "modalidad", ["humanidades"], "Economía"),
     A("griego-1", "Griego I", 1, "modalidad", ["humanidades"], "Griego I"),
-    A("historia-mundo", "Historia del Mundo Contemporáneo", 1, "modalidad", ["humanidades"], "Historia del Mundo Contemporáneo"),
-    A("literatura-universal", "Literatura Universal", 1, "modalidad", ["humanidades"], "Literatura Universal"),
+    A("historia-mundo", "Historia del Mundo Contemporáneo", 1, "modalidad", ["humanidades"], "Historia del Mundo Contemporáneo", { corto: "Hª Contemporánea" }),
+    A("literatura-universal", "Literatura Universal", 1, "modalidad", ["humanidades"], "Literatura Universal", { corto: "Lit. Universal" }),
     A("latin-2", "Latín II", 2, "modalidad", ["humanidades"], "Latín II", { nota: "En Humanidades y Ciencias Sociales se cursa Latín II o Matemáticas Aplicadas a las Ciencias Sociales II." }),
-    A("macs-2", "Matemáticas Aplicadas a las Ciencias Sociales II", 2, "modalidad", ["humanidades", "ciencias"], "Matemáticas Aplicadas a las Ciencias Sociales II", { nota: "Alternativa a Latín II en Humanidades y Ciencias Sociales, y a Matemáticas II en Ciencias y Tecnología." }),
-    A("empresa", "Empresa y Diseño de Modelos de Negocio", 2, "modalidad", ["humanidades"], "Empresa y Diseño de Modelos de Negocio"),
+    A("macs-2", "Matemáticas Aplicadas a las Ciencias Sociales II", 2, "modalidad", ["humanidades", "ciencias"], "Matemáticas Aplicadas a las Ciencias Sociales II", { nota: "Alternativa a Latín II en Humanidades y Ciencias Sociales, y a Matemáticas II en Ciencias y Tecnología." , corto: "Mat. CCSS II" }),
+    A("empresa", "Empresa y Diseño de Modelos de Negocio", 2, "modalidad", ["humanidades"], "Empresa y Diseño de Modelos de Negocio", { corto: "Empresa" }),
     A("geografia", "Geografía", 2, "modalidad", ["humanidades"], "Geografía"),
     A("griego-2", "Griego II", 2, "modalidad", ["humanidades"], "Griego II"),
-    A("historia-arte", "Historia del Arte", 2, "modalidad", ["humanidades"], "Historia del Arte"),
+    A("historia-arte", "Historia del Arte", 2, "modalidad", ["humanidades"], "Historia del Arte", { corto: "Hª del Arte" }),
 
     // ---------- Optativas: punto de partida, no una lista cerrada ----------
-    A("segunda-lengua-1", "Segunda Lengua Extranjera I", 1, "optativa", ["optativas"], null, { nota: "Su currículo lo concreta cada administración educativa." }),
-    A("segunda-lengua-2", "Segunda Lengua Extranjera II", 2, "optativa", ["optativas"], null, { nota: "Su currículo lo concreta cada administración educativa." }),
+    A("segunda-lengua-1", "Segunda Lengua Extranjera I", 1, "optativa", ["optativas"], null, { nota: "Su currículo lo concreta cada administración educativa." , corto: "2.ª Lengua Extranjera I" }),
+    A("segunda-lengua-2", "Segunda Lengua Extranjera II", 2, "optativa", ["optativas"], null, { nota: "Su currículo lo concreta cada administración educativa." , corto: "2.ª Lengua Extranjera II" }),
   ];
 
   // En General y en cada vía se pueden cursar también otras materias de modalidad que ofrezca el centro.
