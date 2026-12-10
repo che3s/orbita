@@ -532,7 +532,18 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .plano line.k1 { stroke: var(--c); stroke-width: 2.5; }
 .plano line.k2 { stroke: var(--line); stroke-width: 2.5; }
 .plano line.k3 { stroke: #7fd1c7; stroke-width: 2.5; }
-.plano line.dash { stroke-dasharray: 6 4; }
+.plano line.dash, .plano polyline.dash, .plano circle.dash { stroke-dasharray: 6 4; }
+.plano polyline, .plano circle.circ { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.plano polyline.k1, .plano circle.circ.k1 { stroke: var(--c); }
+.plano polyline.k2, .plano circle.circ.k2 { stroke: var(--line); }
+.plano polyline.k3, .plano circle.circ.k3 { stroke: #7fd1c7; }
+.plano line.k4, .plano polyline.k4, .plano circle.circ.k4 { stroke: var(--muted); stroke-width: 1.4; }
+.plano .ah.k1 { fill: var(--c); }
+.plano .ah.k2 { fill: var(--line); }
+.plano .ah.k3 { fill: #7fd1c7; }
+.plano .ah.k4 { fill: var(--muted); }
+.plano .pt.o { fill: var(--ink); stroke: #fff; stroke-width: 1.6; }
+.plano .tx { font-size: 12px; }
 .plano .z1 { fill: var(--c); fill-opacity: 0.22; }
 .plano .z2 { fill: var(--line); fill-opacity: 0.2; }
 .plano .z3 { fill: #7fd1c7; fill-opacity: 0.28; }

@@ -65,7 +65,9 @@ body.print { display: block; min-height: 0; overflow: visible; background: #fff;
 .print .plano .gr { stroke: rgba(27, 31, 54, 0.1); }
 .print .plano .pt { fill: var(--star); }
 .print .plano .pt-t { fill: var(--star); }
-.print .plano line.k3 { stroke: #2f8f83; }
+.print .plano line.k3, .print .plano polyline.k3, .print .plano circle.circ.k3 { stroke: #2f8f83; }
+.print .plano .ah.k3 { fill: #2f8f83; }
+.print .plano .pt.o { fill: #fff; stroke: var(--star); }
 .print .plano .z3 { fill: #2f8f83; fill-opacity: 0.22; }
 .print .plano .ley.k3::before { border-color: #2f8f83; }
 .print .plano .z1 { fill-opacity: 0.16; }

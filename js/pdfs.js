@@ -1,6 +1,6 @@
 /* Generado por tools/generar-pdfs.js. No lo edites a mano: vuelve a ejecutar el script. */
 window.PDFS = {
-  "generado": "2026-12-06",
+  "generado": "2026-12-10",
   "materias": {
     "fisica": {
       "temas": {
@@ -16,26 +16,46 @@ window.PDFS = {
       "temas": {
         "numeros": {
           "url": "pdf/matematicas/numeros.pdf",
-          "kb": 621,
+          "kb": 622,
           "paginas": 17
         },
         "algebra": {
           "url": "pdf/matematicas/algebra.pdf",
-          "kb": 542,
+          "kb": 543,
           "paginas": 18
         },
         "sistemas-ecuaciones": {
           "url": "pdf/matematicas/sistemas-ecuaciones.pdf",
-          "kb": 651,
+          "kb": 653,
           "paginas": 25
+        },
+        "trigonometria": {
+          "url": "pdf/matematicas/trigonometria.pdf",
+          "kb": 374,
+          "paginas": 15
+        },
+        "geometria-plana": {
+          "url": "pdf/matematicas/geometria-plana.pdf",
+          "kb": 329,
+          "paginas": 12
+        },
+        "funciones": {
+          "url": "pdf/matematicas/funciones.pdf",
+          "kb": 358,
+          "paginas": 12
+        },
+        "estadistica": {
+          "url": "pdf/matematicas/estadistica.pdf",
+          "kb": 214,
+          "paginas": 8
         }
       },
       "cursos": {
         "1": {
           "url": "pdf/matematicas/matematicas-1.pdf",
-          "temas": 3,
-          "kb": 1694,
-          "paginas": 61
+          "temas": 7,
+          "kb": 2712,
+          "paginas": 108
         }
       }
     }

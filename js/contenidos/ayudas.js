@@ -15,7 +15,8 @@
  *   mat(filas, barra)      matriz (ampliada si barra es true)
  *   fl(texto)              flecha con la operación escrita encima
  *   suma(a, b, r, op)      dos ecuaciones sumadas o restadas en columna
- *   plano({...})           plano cartesiano con rectas, regiones y puntos
+ *   plano({...})           plano cartesiano con rectas, curvas, segmentos, circunferencias,
+ *                          regiones, puntos y textos
  */
 window.Ayudas = (function () {
   const num = (v) => (v < 0 ? "−" + -v : String(v));
@@ -111,7 +112,12 @@ window.Ayudas = (function () {
   //   x, y: [mín, máx]; u: píxeles por unidad; et: cada cuánto se numeran los ejes.
   //   rectas: [{ a, b, c, k, d, t }] → recta a·x + b·y = c, color k (1, 2 o 3), d = discontinua, t = leyenda.
   //   zonas: [{ des: [[a, b, c, "<=" | ">="], …], k }] → región que cumple todas las desigualdades.
-  //   puntos: [{ x, y, t }].
+  //   puntos: [{ x, y, t, o }] → o = punto hueco (valor que no se alcanza).
+  //   curvas: [{ f, k, d, t, dom: [a, b] }] → gráfica de y = f(x); se corta donde f no existe o se dispara.
+  //   segs: [{ p: [x, y], q: [x, y], k, d, f }] → segmentos; f = con punta de flecha en q (vectores).
+  //   circs: [{ cx, cy, r, k, d }] → circunferencias.
+  //   textos: [{ x, y, t }] → etiquetas en coordenadas del plano.
+  //   sinEjes: true → sin cuadrícula ni ejes (para figuras geométricas).
   function plano(o) {
     const [x0, x1] = o.x;
     const [y0, y1] = o.y;
@@ -140,8 +146,10 @@ window.Ayudas = (function () {
     };
 
     let s = `<svg viewBox="-6 -6 ${W + 12} ${H + 12}" role="img" aria-label="${o.label || "Plano cartesiano"}">`;
-    for (let v = Math.ceil(x0); v <= x1; v++) s += `<line class="gr" x1="${X(v)}" y1="0" x2="${X(v)}" y2="${H}"/>`;
-    for (let v = Math.ceil(y0); v <= y1; v++) s += `<line class="gr" x1="0" y1="${Y(v)}" x2="${W}" y2="${Y(v)}"/>`;
+    if (!o.sinEjes) {
+      for (let v = Math.ceil(x0); v <= x1; v++) s += `<line class="gr" x1="${X(v)}" y1="0" x2="${X(v)}" y2="${H}"/>`;
+      for (let v = Math.ceil(y0); v <= y1; v++) s += `<line class="gr" x1="0" y1="${Y(v)}" x2="${W}" y2="${Y(v)}"/>`;
+    }
 
     (o.zonas || []).forEach((z) => {
       let poli = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -149,11 +157,11 @@ window.Ayudas = (function () {
       if (poli.length > 2) s += `<polygon class="z${z.k || 1}" points="${poli.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}"/>`;
     });
 
-    if (y0 <= 0 && y1 >= 0) s += `<line class="ax" x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}"/><text class="eje" x="${W - 4}" y="${Y(0) - 6}">X</text>`;
-    if (x0 <= 0 && x1 >= 0) s += `<line class="ax" x1="${X(0)}" y1="0" x2="${X(0)}" y2="${H}"/><text class="eje" x="${X(0) + 10}" y="10">Y</text>`;
-    for (let v = Math.ceil(x0 / et) * et; v < x1; v += et)
+    if (!o.sinEjes && y0 <= 0 && y1 >= 0) s += `<line class="ax" x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}"/><text class="eje" x="${W - 4}" y="${Y(0) - 6}">X</text>`;
+    if (!o.sinEjes && x0 <= 0 && x1 >= 0) s += `<line class="ax" x1="${X(0)}" y1="0" x2="${X(0)}" y2="${H}"/><text class="eje" x="${X(0) + 10}" y="10">Y</text>`;
+    if (!o.sinEjes) for (let v = Math.ceil(x0 / et) * et; v < x1; v += et)
       if (v !== 0 && v > x0) s += `<text x="${X(v)}" y="${Y(0) + 13}">${num(v)}</text>`;
-    for (let v = Math.ceil(y0 / et) * et; v < y1; v += et)
+    if (!o.sinEjes) for (let v = Math.ceil(y0 / et) * et; v < y1; v += et)
       if (v !== 0 && v > y0) s += `<text x="${X(0) - 8}" y="${Y(v) + 4}">${num(v)}</text>`;
 
     (o.rectas || []).forEach((r) => {
@@ -167,13 +175,48 @@ window.Ayudas = (function () {
       s += `<line class="k${r.k || 1}${r.d ? " dash" : ""}" x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}"/>`;
     });
 
+    (o.curvas || []).forEach((cv) => {
+      const [a, b] = cv.dom || [x0, x1];
+      const n = cv.n || 240;
+      const tramos = [];
+      let cur = [];
+      for (let i = 0; i <= n; i++) {
+        const x = a + ((b - a) * i) / n;
+        const y = cv.f(x);
+        if (!isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) {
+          if (cur.length > 1) tramos.push(cur);
+          cur = [];
+          continue;
+        }
+        cur.push(`${X(x)},${Y(Math.max(y0 - 1, Math.min(y1 + 1, y)))}`);
+      }
+      if (cur.length > 1) tramos.push(cur);
+      tramos.forEach((t) => (s += `<polyline class="cv k${cv.k || 1}${cv.d ? " dash" : ""}" points="${t.join(" ")}"/>`));
+    });
+    (o.circs || []).forEach((ci) => {
+      s += `<circle class="circ k${ci.k || 1}${ci.d ? " dash" : ""}" cx="${X(ci.cx)}" cy="${Y(ci.cy)}" r="${+(ci.r * u).toFixed(1)}"/>`;
+    });
+    (o.segs || []).forEach((sg) => {
+      s += `<line class="k${sg.k || 1}${sg.d ? " dash" : ""}" x1="${X(sg.p[0])}" y1="${Y(sg.p[1])}" x2="${X(sg.q[0])}" y2="${Y(sg.q[1])}"/>`;
+      if (sg.f) {
+        const [qx, qy] = [X(sg.q[0]), Y(sg.q[1])];
+        const ang = Math.atan2(qy - Y(sg.p[1]), qx - X(sg.p[0]));
+        const pt = (a, r) => `${+(qx - r * Math.cos(a)).toFixed(1)},${+(qy - r * Math.sin(a)).toFixed(1)}`;
+        s += `<polygon class="ah k${sg.k || 1}" points="${qx},${qy} ${pt(ang - 0.4, 11)} ${pt(ang + 0.4, 11)}"/>`;
+      }
+    });
+    (o.textos || []).forEach((t) => {
+      s += `<text class="pt-t tx" x="${X(t.x)}" y="${Y(t.y)}">${t.t}</text>`;
+    });
+
     (o.puntos || []).forEach((p) => {
-      s += `<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="4"/>`;
+      s += `<circle class="pt${p.o ? " o" : ""}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 4}"/>`;
       if (p.t) s += `<text class="pt-t" x="${X(p.x) + 6}" y="${Y(p.y) - 7}">${p.t}</text>`;
     });
     s += "</svg>";
 
     const ley = (o.rectas || [])
+      .concat(o.curvas || [])
       .filter((r) => r.t)
       .map((r) => `<span class="ley k${r.k || 1}${r.d ? " dash" : ""}">${r.t}</span>`)
       .join("");
