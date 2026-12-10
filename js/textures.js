@@ -19,7 +19,7 @@ window.PlanetTex = (function () {
   // Autocontenida: se copia tal cual dentro del worker.
   function computePixels(id, color, style, W) {
     const H = W / 2;
-    const INK = [15, 20, 51];
+    const INK = [6, 8, 22];
 
     function hashStr(s) {
       let h = 2166136261;
@@ -92,16 +92,17 @@ window.PlanetTex = (function () {
     const px = new Uint8ClampedArray(W * H * 4);
     const rand = mulberry32(hashStr(id));
     const base = hexToRgb(color);
-    const dark = mix(base, INK, 0.62);
-    const light = mix(base, [255, 255, 255], 0.42);
+    // Paleta corta y luminosa: el planeta se lee como una esfera de color, no como un mapa.
+    const dark = mix(base, INK, 0.4);
+    const light = mix(base, [255, 255, 255], 0.5);
 
-    const fbm = makeFbm(rand, 3, 5);
+    const fbm = makeFbm(rand, 2, 4);
     const fine = makeFbm(rand, 12, 3);
-    const bandFreq = 5 + Math.floor(rand() * 5);
-    const warp = 1.4 + rand() * 1.6;
+    const bandFreq = 3 + Math.floor(rand() * 3);
+    const warp = 0.8 + rand() * 0.8;
     const phase = rand() * Math.PI * 2;
-    const ocean = mix(hexToRgb("#1f4fa8"), INK, 0.35);
-    const oceanLight = hexToRgb("#3a7bd5");
+    const ocean = mix(hexToRgb("#2a5fc0"), INK, 0.2);
+    const oceanLight = hexToRgb("#5b95e6");
 
     for (let y = 0; y < H; y++) {
       const v = y / H;
@@ -114,21 +115,19 @@ window.PlanetTex = (function () {
 
         if (style === "continentes") {
           const land = n + (f - 0.5) * 0.18;
-          if (land > 0.52) c = ramp(dark, base, light, (land - 0.52) * 3.2 + 0.25);
-          else c = mix(ocean, oceanLight, clamp01((land - 0.3) * 2.6));
-          if (lat > 0.82 + (n - 0.5) * 0.12) c = mix(c, [240, 244, 250], 0.85);
+          if (land > 0.53) c = ramp(dark, base, light, (land - 0.53) * 2 + 0.45);
+          else c = mix(ocean, oceanLight, clamp01((land - 0.3) * 2));
+          if (lat > 0.84 + (n - 0.5) * 0.1) c = mix(c, [236, 242, 252], 0.7);
         } else if (style === "sol") {
           // Granulación solar: celdas brillantes separadas por bordes más oscuros.
           const cells = Math.abs(Math.sin((f * 7 + n * 3) * Math.PI));
           c = ramp([168, 52, 14], [246, 152, 48], [255, 238, 178], n * 0.55 + f * 0.45 + cells * 0.16 - 0.08);
         } else if (style === "rocosa") {
-          c = ramp(dark, base, light, n * 0.75 + f * 0.45 - 0.1);
-          const vein = Math.abs(Math.sin((n * 9 + f * 2) * Math.PI));
-          if (vein < 0.08) c = mix(c, light, 0.35);
+          c = ramp(dark, base, light, n * 0.6 + f * 0.14 + 0.16);
         } else {
           const turb = (n - 0.5) * warp;
           const band = 0.5 + 0.5 * Math.sin((v * bandFreq + turb) * Math.PI * 2 + phase);
-          c = ramp(dark, base, light, band * 0.62 + n * 0.3 + (f - 0.5) * 0.22 + 0.04);
+          c = ramp(dark, base, light, band * 0.4 + n * 0.22 + (f - 0.5) * 0.05 + 0.22);
         }
 
         const i = (y * W + x) * 4;

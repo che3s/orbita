@@ -2,7 +2,6 @@
   const DATA = window.PORTAL;
   const main = document.getElementById("main");
   const planetLayer = document.getElementById("planet-layer");
-  const stars = document.getElementById("stars");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const RM = () => motionQuery.matches;
 
@@ -28,6 +27,8 @@
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const courseName = (c) => (c === 1 ? "1º Bachillerato" : "2º Bachillerato");
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // En móvil el botón se acorta a «Volver»; el texto completo sigue para lectores de pantalla.
+  const BACK_HOME = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span>Volver<span class="lg"> al sistema solar</span></span>`;
 
   // Transiciones activadas o no (botón de la barra superior).
   let fxOn = localStorage.getItem("orbita-transiciones") !== "0";
@@ -126,14 +127,9 @@
   syncMusic();
 
   // ---------- Fondo: la cámara se acerca un poco a las estrellas ----------
-  let starScale = 1;
-  let starAnim = null;
+  // (js/starfield.js mueve la cámara en profundidad: las estrellas pasan a tu lado)
   function starsTo(s, ms) {
-    if (s === starScale) return;
-    const from = starScale;
-    starScale = s;
-    if (starAnim) starAnim.cancel();
-    starAnim = anim(stars, [{ transform: `scale(${from})` }, { transform: `scale(${s})` }], { duration: ms });
+    if (window.Starfield) window.Starfield.dolly(s, ms);
   }
 
   // ---------- Planeta pequeño (CSS) ----------
@@ -153,8 +149,10 @@
     const narrow = W < 700;
     const ext = m.anillo ? 1.65 : 1; // los anillos ocupan más que el disco
     if (narrow) {
-      // En móvil el planeta asoma por el borde izquierdo y los temas lo rodean en arco.
-      const top = 200;
+      // En móvil el planeta asoma por el borde izquierdo y los temas lo rodean en arco,
+      // por debajo del bloque con el título (se mide si ya está en pantalla).
+      const key = main.querySelector(".subject-key");
+      const top = key ? Math.round(key.getBoundingClientRect().bottom + 14) : 214;
       const bottom = 24;
       const R = Math.round(Math.min(W * 0.3, 130) / (m.anillo ? 1.3 : 1));
       const cy = (top + H - bottom) / 2;
@@ -241,6 +239,9 @@
     let raf = 0;
     let last = performance.now();
     let speedK = paused ? 0 : 1; // el sistema acelera y frena con suavidad
+    let drag = null; // arrastre en curso: { x, t, moved }
+    let fling = 0; // velocidad de inercia tras soltar
+    let suppressClick = false;
 
     function layout() {
       const W = window.innerWidth;
@@ -264,9 +265,16 @@
       });
       geo = { W, H, cx: W / 2, cy, orbits, scale, sun: Math.round(46 * scale) };
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      svg.innerHTML = orbits
-        .map((o, i) => `<ellipse class="orbit" data-i="${i}" cx="${geo.cx}" cy="${cy}" rx="${o.rx}" ry="${o.ry}"/>`)
-        .join("");
+      // Cada órbita es tenue por detrás del Sol y luminosa por delante.
+      svg.innerHTML =
+        `<defs><linearGradient id="orbit-depth" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9fb4ff" stop-opacity="0.05"/>
+          <stop offset="0.5" stop-color="#c9d5ff" stop-opacity="0.16"/>
+          <stop offset="1" stop-color="#f3e2b8" stop-opacity="0.5"/>
+        </linearGradient></defs>` +
+        orbits
+          .map((o, i) => `<ellipse class="orbit" data-i="${i}" cx="${geo.cx}" cy="${cy}" rx="${o.rx}" ry="${o.ry}"/>`)
+          .join("");
       scene.style.setProperty("--sun", `${geo.sun}px`);
       scene.style.setProperty("--sun-y", `${cy}px`);
       bodies.forEach((b, i) => b.style.setProperty("--size", orbits[i].size + "px"));
@@ -277,14 +285,17 @@
       const o = geo.orbits[i];
       const a = phase[i] + orbitTime * o.speed;
       const s = Math.sin(a);
-      const depth = 0.82 + 0.18 * ((s + 1) / 2);
-      return { x: geo.cx + o.rx * Math.cos(a), y: geo.cy + o.ry * s, d: o.size * depth, depth, front: s > 0 };
+      // Perspectiva: lo que pasa por delante del Sol se ve más grande y más luminoso.
+      const near = (s + 1) / 2;
+      const depth = 0.6 + 0.52 * near;
+      return { x: geo.cx + o.rx * Math.cos(a), y: geo.cy + o.ry * s, d: o.size * depth, depth, near, front: s > 0 };
     }
 
     function place() {
       bodies.forEach((b, i) => {
         const p = posOf(i);
         b.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.depth})`;
+        b.style.setProperty("--near", p.near.toFixed(3));
         b.style.zIndex = p.front ? 30 + i : 10 - i;
       });
     }
@@ -292,8 +303,14 @@
     function frame(now) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      const target = paused || hover || frozen ? 0 : 1;
+      const target = paused || hover || frozen || drag ? 0 : 1;
       speedK += (target - speedK) * Math.min(1, dt * (target ? 0.9 : 3));
+      // Al soltar un arrastre, el sistema sigue girando un poco por inercia.
+      if (!drag && Math.abs(fling) > 0.01 && !frozen) {
+        orbitTime += fling * dt;
+        fling *= Math.exp(-dt * 2.2);
+        place();
+      }
       if (speedK > 0.001 && !frozen) {
         orbitTime += dt * speedK;
         place();
@@ -333,6 +350,47 @@
       b.addEventListener("blur", () => highlight(i, false));
     });
 
+    // Arrastrar en horizontal hace girar el sistema (con el dedo o el ratón).
+    function dragK() {
+      return 7 / Math.max(240, geo.W);
+    }
+    scene.addEventListener("pointerdown", (e) => {
+      if (frozen || (e.pointerType === "mouse" && e.button !== 0)) return;
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, id: e.pointerId };
+      fling = 0;
+      suppressClick = false;
+    });
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", onDragEnd);
+    window.addEventListener("pointercancel", onDragEnd);
+    function onDragMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 8) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        scene.classList.add("is-dragging");
+      }
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - drag.t) / 1000);
+      const dTime = dx * dragK();
+      orbitTime += dTime;
+      fling = fling * 0.5 + (dTime / dt) * 0.5;
+      drag.x = e.clientX;
+      drag.t = now;
+      place();
+    }
+    function onDragEnd(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        suppressClick = true;
+        if (performance.now() - drag.t > 120) fling = 0;
+        fling = Math.max(-6, Math.min(6, fling));
+      }
+      scene.classList.remove("is-dragging");
+      drag = null;
+    }
+
     window.addEventListener("resize", layout);
     layout();
     raf = requestAnimationFrame(frame);
@@ -348,9 +406,17 @@
       unfreeze() {
         frozen = false;
       },
+      dragged() {
+        const d = suppressClick;
+        suppressClick = false;
+        return d;
+      },
       stop() {
         cancelAnimationFrame(raf);
         window.removeEventListener("resize", layout);
+        window.removeEventListener("pointermove", onDragMove);
+        window.removeEventListener("pointerup", onDragEnd);
+        window.removeEventListener("pointercancel", onDragEnd);
       },
     };
   }
@@ -381,7 +447,7 @@
           <h1 class="home-title" tabindex="-1">${esc(DATA.nombre)}</h1>
           <p class="lema">${esc(DATA.lema)}</p>
         </div>
-        <p class="stage-hint">Pulsa un planeta para ver sus temas, o el Sol para los exámenes de la PAU.</p>
+        <p class="stage-hint">Pulsa un planeta para ver sus temas. Arrastra para girar el sistema.</p>
         <button type="button" class="motion-toggle"></button>
       </section>`;
 
@@ -481,6 +547,10 @@
 
     scene.addEventListener("click", (e) => {
       const a = e.target.closest(".body, .sun");
+      if (orr.dragged()) {
+        e.preventDefault();
+        return;
+      }
       if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       zoomTo(a === orr.sunEl ? -1 : orr.bodies.indexOf(a));
@@ -527,7 +597,19 @@
     let G = subjectGeometry(m);
 
     if (arrived) {
+      // Si el sitio final difiere del calculado durante el viaje, el planeta se desliza hasta él.
+      const old = big.G;
       placeBig(G);
+      if (old && (Math.abs(old.cy - G.cy) > 2 || Math.abs(old.R - G.R) > 2)) {
+        anim(
+          big.el,
+          [
+            { transform: `translate(${old.cx - G.cx}px, ${old.cy - G.cy}px) scale(${old.R / G.R})` },
+            { transform: "translate(0px, 0px) scale(1)" },
+          ],
+          { duration: 700, easing: EASE_OUT }
+        );
+      }
       if (big.gl) big.gl.spin(true);
     } else {
       createBig(m, G);
@@ -612,7 +694,8 @@
         const total = slots.reduce((a, b) => a + b.h, 0);
         // Si no caben en el arco, la columna se puede desplazar junto al astro.
         scroll = (ry * 1.9) / total < 0.78;
-        const k = scroll ? 0.78 : Math.min(1, (ry * 1.9) / total);
+        // Con desplazamiento no hace falta apretar: cada tema conserva su alto completo.
+        const k = scroll ? 1 : Math.min(1, (ry * 1.9) / total);
         let y = scroll ? 18 : cy - (total * k) / 2;
         slots.forEach((sl) => {
           const yc = y + (sl.h * k) / 2;
@@ -747,7 +830,7 @@
       })
       .join("");
     return `<details class="pdf-menu">
-        <summary class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>Apuntes en PDF</summary>
+        <summary class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span><span class="lg">Apuntes en </span>PDF</span></summary>
         <div class="pdf-list">${groups}<p class="pdf-note">Con las soluciones de los ejercicios al final de cada tema.</p></div>
       </details>`;
   }
@@ -774,7 +857,7 @@
       description: m.descripcion,
       keyHtml: `
         <div class="key-actions">
-          <a class="back" href="#/">Volver al sistema solar</a>
+          <a class="back" href="#/">${BACK_HOME}</a>
           <a class="back" href="#/pau/${m.id}">Exámenes PAU</a>
           ${pdfMenu(m)}
         </div>
@@ -807,7 +890,7 @@
       navLabel: "Exámenes de la PAU por asignatura",
       description: DATA.pau.descripcion,
       keyHtml: `
-        <div class="key-actions"><a class="back" href="#/">Volver al sistema solar</a></div>
+        <div class="key-actions"><a class="back" href="#/">${BACK_HOME}</a></div>
         <h1 tabindex="-1">${esc(DATA.pau.nombre)}</h1>
         <p class="subject-stats">Exámenes de prueba de ${DATA.materias.length} asignaturas, ${plural(ready, "disponible", "disponibles")}</p>`,
       groups() {

@@ -40,11 +40,21 @@ window.PlanetGL = (function () {
         gl_FragColor = vec4(col * edge, edge);
         return;
       }
+      // Luz suave que envuelve la esfera: la cara oscura no llega a negro.
       vec3 L = normalize(vec3(-0.55, 0.45, 0.70));
-      float d = max(dot(n, L), 0.0);
-      col *= 0.09 + 1.02 * pow(d, 0.85);
-      float rim = pow(1.0 - z, 2.4);
-      col += atmo * rim * (0.2 + 0.8 * d) * 0.85;
+      float lam = dot(n, L);
+      float d = clamp((lam + 0.3) / 1.3, 0.0, 1.0);
+      col *= 0.13 + 1.0 * pow(d, 1.15);
+      // Borde luminoso (atmósfera), más vivo en el lado iluminado.
+      float fres = pow(1.0 - z, 2.6);
+      col += atmo * fres * (0.3 + 1.25 * d);
+      // Brillo especular amplio y discreto.
+      vec3 h = normalize(L + vec3(0.0, 0.0, 1.0));
+      col += vec3(1.0) * pow(max(dot(n, h), 0.0), 36.0) * 0.18;
+      // Curva de tono suave: luminoso sin quemar los colores.
+      col = vec3(1.0) - exp(-col * 1.35);
+      // Un poco más de saturación: la curva de tono la apaga.
+      col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.28);
       gl_FragColor = vec4(col * edge, edge);
     }`;
 
@@ -111,7 +121,7 @@ window.PlanetGL = (function () {
     };
     gl.uniform1f(u.emissive, opts.emissive ? 1 : 0);
     const base = hexToVec(opts.color);
-    gl.uniform3fv(u.atmo, [base[0] * 0.6 + 0.4, base[1] * 0.6 + 0.4, base[2] * 0.6 + 0.4]);
+    gl.uniform3fv(u.atmo, [base[0] * 0.7 + 0.3, base[1] * 0.7 + 0.3, base[2] * 0.7 + 0.3]);
     gl.uniform1f(u.tilt, opts.tilt);
 
     let rot = 0;

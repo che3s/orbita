@@ -1,11 +1,14 @@
 /* ========== Tokens ========== */
 :root {
-  --ink: #0f1433;        /* cielo nocturno */
-  --panel: #182050;      /* superficies elevadas */
-  --line: #d9b96e;       /* grabado dorado de atlas */
-  --line-soft: rgba(217, 185, 110, 0.22);
-  --star: #f2eee3;       /* texto principal */
-  --muted: #a6abcf;      /* texto secundario */
+  --ink: #04050d;        /* espacio vacío */
+  --panel: #0d1126;      /* superficies elevadas */
+  --line: #f2d28c;       /* luz del Sol: acentos y estados activos */
+  --line-soft: rgba(242, 210, 140, 0.22);
+  --star: #eef2ff;       /* texto principal: luz de estrella, algo fría */
+  --muted: #9da5c9;      /* texto secundario */
+  --glass: rgba(12, 15, 34, 0.52);     /* botones y paneles sobre el cielo */
+  --edge: rgba(200, 214, 255, 0.13);   /* borde fino de cristal */
+  --glow: 0 0 18px rgba(242, 210, 140, 0.22);
 
   --serif: "Young Serif", Georgia, "Times New Roman", serif;
   --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -19,11 +22,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  background:
-    radial-gradient(ellipse 70% 55% at 55% 45%, rgba(70, 82, 170, 0.26), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 10% 90%, rgba(120, 70, 150, 0.15), transparent 70%),
-    var(--ink);
-  background-attachment: fixed;
+  background: var(--ink);
   color: var(--star);
   font-family: var(--sans);
   font-size: 100%;
@@ -33,7 +32,7 @@ html {
 
 body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; overflow-x: hidden; }
 
-/* Capas: estrellas < contenido < planeta grande < barra < viñeta < grano */
+/* Capas: estrellas < contenido < planeta grande < barra < viñeta */
 #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; transform-origin: 50% 50%; }
 main { position: relative; z-index: 1; flex: 1; outline: none; }
 #planet-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
@@ -42,27 +41,7 @@ main { position: relative; z-index: 1; flex: 1; outline: none; }
 
 .vignette {
   position: fixed; inset: 0; z-index: 55; pointer-events: none;
-  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(4, 6, 22, 0.55) 100%);
-}
-
-/* Grano de película: ruido fractal muy tenue que se desplaza a saltos. */
-.grain {
-  position: fixed; inset: -120px; z-index: 60; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.7 0 0 0 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-  opacity: 0.1;
-  animation: grain 1.6s steps(8) infinite;
-}
-@keyframes grain {
-  0%   { transform: translate(0, 0); }
-  12%  { transform: translate(-38px, 22px); }
-  25%  { transform: translate(27px, -41px); }
-  37%  { transform: translate(-16px, -24px); }
-  50%  { transform: translate(45px, 13px); }
-  62%  { transform: translate(-29px, 37px); }
-  75%  { transform: translate(18px, -12px); }
-  87%  { transform: translate(-44px, -6px); }
-  100% { transform: translate(0, 0); }
+  background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 60%, rgba(2, 3, 8, 0.6) 100%);
 }
 
 a { color: inherit; }
@@ -93,9 +72,9 @@ h1:focus, h2:focus { outline: none; }
 
 .course-filter {
   display: inline-flex; padding: 3px; gap: 2px;
-  border: 1px solid var(--line-soft); border-radius: 999px;
-  background: rgba(15, 20, 51, 0.6);
-  backdrop-filter: blur(6px);
+  border: 1px solid var(--edge); border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 .course-filter button {
   font: inherit; font-size: 0.95rem; color: var(--muted);
@@ -104,7 +83,7 @@ h1:focus, h2:focus { outline: none; }
   transition: background-color 0.5s ease, color 0.5s ease;
 }
 .course-filter button:hover { color: var(--star); }
-.course-filter button[aria-pressed="true"] { background: var(--line); color: var(--ink); font-weight: 700; }
+.course-filter button[aria-pressed="true"] { background: var(--line); color: var(--ink); font-weight: 700; box-shadow: var(--glow); }
 
 .top-actions { display: flex; align-items: center; gap: 8px; }
 
@@ -112,12 +91,12 @@ h1:focus, h2:focus { outline: none; }
 .toggle {
   display: inline-flex; align-items: center; gap: 7px;
   font: inherit; font-size: 0.9rem; color: var(--line);
-  background: rgba(15, 20, 51, 0.6); backdrop-filter: blur(6px);
-  border: 1px solid var(--line-soft); border-radius: 999px;
+  background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--edge); border-radius: 999px;
   padding: 6px 13px 6px 10px; min-height: 40px; cursor: pointer;
-  transition: color 0.5s ease, border-color 0.5s ease;
+  transition: color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
 }
-.toggle:hover { border-color: var(--line); }
+.toggle:hover { border-color: color-mix(in oklab, var(--line), transparent 40%); box-shadow: var(--glow); }
 .toggle svg {
   width: 20px; height: 20px; flex: none;
   fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
@@ -143,7 +122,10 @@ body[data-view="study"] .course-filter { visibility: hidden; }
   position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
   background: var(--tex) 50% 50% / 200% 100%, var(--c);
   transform: rotate(var(--tilt));
-  box-shadow: 0 0 calc(var(--size) * 0.45) color-mix(in oklab, var(--c), transparent 78%);
+  /* Halo: el planeta brilla sobre el vacío. */
+  box-shadow:
+    0 0 calc(var(--size) * 0.28) color-mix(in oklab, var(--c), transparent 50%),
+    0 0 calc(var(--size) * 0.9) color-mix(in oklab, var(--c), transparent 82%);
 }
 /* Sombreado: misma luz que el planeta WebGL (arriba a la izquierda). */
 .planet .surface::after,
@@ -151,17 +133,19 @@ body[data-view="study"] .course-filter { visibility: hidden; }
   content: ""; position: absolute; inset: 0; border-radius: 50%;
   transform: rotate(calc(var(--tilt) * -1));
   background:
-    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.16), transparent 38%),
-    radial-gradient(circle at 32% 30%, transparent 32%, rgba(6, 8, 30, 0.45) 62%, rgba(4, 6, 24, 0.92) 96%);
-  box-shadow: inset 0 0 calc(var(--size) * 0.1) color-mix(in oklab, var(--c), transparent 55%);
+    radial-gradient(circle at 30% 27%, rgba(255, 255, 255, 0.34), transparent 36%),
+    radial-gradient(circle at 32% 30%, transparent 40%, rgba(4, 5, 13, 0.32) 68%, rgba(4, 5, 13, 0.72) 98%);
+  /* Borde luminoso, como la atmósfera del planeta grande. */
+  box-shadow: inset 0 0 calc(var(--size) * 0.14) color-mix(in oklab, var(--c), white 35%);
 }
 
 /* Anillos: el arco trasero se pinta antes que el disco y el delantero después. */
 .ring {
   position: absolute; left: -32%; right: -32%; top: 38%; height: 24%;
   border-radius: 50%;
-  border: max(1.5px, calc(var(--size) * 0.03)) solid color-mix(in oklab, var(--c), white 35%);
+  border: max(1px, calc(var(--size) * 0.018)) solid color-mix(in oklab, var(--c), white 55%);
   transform: rotate(var(--tilt));
+  filter: drop-shadow(0 0 max(2px, calc(var(--size) * 0.03)) color-mix(in oklab, var(--c), white 20%));
   pointer-events: none;
 }
 .ring.back { border-bottom-color: transparent; opacity: 0.5; }
@@ -179,7 +163,10 @@ body[data-view="study"] .course-filter { visibility: hidden; }
 .big-planet canvas {
   position: absolute; inset: 0; display: block;
   border-radius: 50%;
-  box-shadow: 0 0 calc(var(--size) * 0.22) color-mix(in oklab, var(--c), transparent 82%);
+  box-shadow:
+    0 0 calc(var(--size) * 0.06) color-mix(in oklab, var(--c), transparent 45%),
+    0 0 calc(var(--size) * 0.3) color-mix(in oklab, var(--c), transparent 78%),
+    0 0 calc(var(--size) * 0.9) color-mix(in oklab, var(--c), transparent 92%);
 }
 
 /* El Sol grande: corona cálida alrededor del disco. */
@@ -206,19 +193,24 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .scene { position: absolute; inset: 0; will-change: transform, opacity; --sun: 46px; --sun-y: 50%; }
 .orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .orbit {
-  fill: none; stroke: var(--line); stroke-opacity: 0.28; stroke-width: 1;
-  stroke-dasharray: 1.5 5;
+  fill: none; stroke: url(#orbit-depth); stroke-width: 1;
   vector-effect: non-scaling-stroke;
-  transition: stroke-opacity 0.8s ease;
+  transition: stroke 0.8s ease;
 }
-.orbit.is-hot { stroke-opacity: 0.85; }
+.orbit.is-hot { stroke: var(--line); stroke-opacity: 0.75; }
+.home-stage .scene { touch-action: none; cursor: grab; }
+.home-stage .scene.is-dragging { cursor: grabbing; }
+.home-stage .scene.is-dragging .body { pointer-events: none; }
 
 .sun {
   position: absolute; left: 50%; top: var(--sun-y); z-index: 20;
   width: var(--sun); height: var(--sun); margin: calc(var(--sun) / -2) 0 0 calc(var(--sun) / -2);
   border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, #fff4d6 0%, #ffd27a 42%, #f29a3c 100%);
-  box-shadow: 0 0 30px 8px rgba(246, 190, 110, 0.38), 0 0 120px 46px rgba(217, 160, 90, 0.13);
+  background: radial-gradient(circle at 46% 42%, #ffffff 0%, #fff1cc 30%, #ffd27a 62%, #f6a64a 100%);
+  box-shadow:
+    0 0 14px 4px rgba(255, 236, 190, 0.7),
+    0 0 46px 14px rgba(250, 200, 120, 0.38),
+    0 0 160px 60px rgba(240, 170, 90, 0.13);
   animation: breathe 7s ease-in-out infinite;
   text-decoration: none;
   cursor: pointer;
@@ -244,7 +236,12 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 }
 .sun.is-hot .sun-label small { opacity: 1; transform: none; }
 @keyframes breathe {
-  50% { box-shadow: 0 0 38px 12px rgba(246, 214, 140, 0.42), 0 0 150px 56px rgba(217, 185, 110, 0.15); }
+  50% {
+    box-shadow:
+      0 0 18px 6px rgba(255, 236, 190, 0.78),
+      0 0 60px 20px rgba(250, 200, 120, 0.42),
+      0 0 190px 72px rgba(240, 170, 90, 0.16);
+  }
 }
 
 .body {
@@ -255,7 +252,12 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
   border-radius: 50%;
 }
 .body:focus-visible { outline: none; }
-.body .planet { position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); }
+.body { --near: 1; }
+.body .planet {
+  position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2);
+  /* Lo que queda detrás del Sol se apaga un poco: así se lee la profundidad. */
+  filter: brightness(calc(0.5 + 0.6 * var(--near)));
+}
 .body .planet::before {
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1.5px solid var(--line); opacity: 0; transform: scale(0.85);
@@ -268,6 +270,7 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
   white-space: nowrap;
   font-family: var(--serif); font-size: 1rem; line-height: 1.2;
   color: var(--star);
+  opacity: calc(0.38 + 0.62 * var(--near));
   text-shadow: 0 0 8px var(--ink), 0 0 3px var(--ink);
   transition: color 0.6s ease;
 }
@@ -277,26 +280,31 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
 .body-label .name-short { display: none; }
-.body.is-hot .body-label { color: var(--line); }
+.body.is-hot .body-label { color: var(--line); opacity: 1; }
 .body.is-hot .body-label small { opacity: 1; transform: none; }
 .body.is-empty { opacity: 0.35; }
 
-.home-title { font-size: clamp(2.6rem, 5vw, 4.4rem); letter-spacing: -0.015em; line-height: 0.95; }
+.home-title {
+  font-size: clamp(2.6rem, 5vw, 4.4rem); letter-spacing: -0.015em; line-height: 0.95;
+  text-shadow: 0 0 32px rgba(190, 208, 255, 0.35);
+}
 .lema { font-size: 1.05rem; color: var(--muted); max-width: 32ch; margin: 12px 0 0; }
 
 .motion-toggle {
   position: absolute; right: var(--gutter); bottom: 28px;
   font: inherit; font-size: 0.9rem; color: var(--muted);
-  background: rgba(15, 20, 51, 0.7); border: 1px solid var(--line-soft); border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--edge); border-radius: 999px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   padding: 7px 14px; min-height: 36px; cursor: pointer;
-  transition: color 0.4s ease, border-color 0.4s ease;
+  transition: color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
-.motion-toggle:hover { color: var(--star); border-color: var(--line); }
+.motion-toggle:hover { color: var(--star); border-color: color-mix(in oklab, var(--line), transparent 40%); box-shadow: var(--glow); }
 
 /* ---------- Planeta con sus temas ---------- */
 .moon-orbit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .moon-orbit ellipse {
-  fill: none; stroke: var(--line); stroke-opacity: 0.32; stroke-width: 1; stroke-dasharray: 1.5 6;
+  fill: none; stroke: color-mix(in oklab, var(--c), white 40%); stroke-opacity: 0.3; stroke-width: 1;
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--c), transparent 40%));
 }
 .moons { position: absolute; inset: 0; }
 .moons.is-scroll {
@@ -325,13 +333,15 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .moon {
   flex: none; width: 16px; height: 16px; border-radius: 50%;
   background: var(--ink);
-  border: 1.5px solid color-mix(in oklab, var(--c), white 15%);
+  border: 1.5px solid color-mix(in oklab, var(--c), white 25%);
+  opacity: 0.75;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
 }
 .is-ready .moon {
-  background: radial-gradient(circle at 35% 32%, color-mix(in oklab, var(--c), white 45%), var(--c) 55%, color-mix(in oklab, var(--c), black 35%));
+  background: radial-gradient(circle at 35% 32%, #fff, color-mix(in oklab, var(--c), white 45%) 30%, var(--c) 75%);
   border-color: transparent;
-  box-shadow: 0 0 10px color-mix(in oklab, var(--c), transparent 45%);
+  opacity: 1;
+  box-shadow: 0 0 8px color-mix(in oklab, var(--c), transparent 25%), 0 0 22px color-mix(in oklab, var(--c), transparent 65%);
 }
 .moon-text {
   display: block; max-width: var(--w);
@@ -351,15 +361,19 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 }
 .moon-link:hover .moon-text, .moon-link:focus-visible .moon-text { color: var(--line); }
 
-.subject-key h1 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); letter-spacing: -0.01em; margin: 14px 0 6px; }
+.subject-key h1 {
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem); letter-spacing: -0.01em; margin: 14px 0 6px;
+  text-shadow: 0 0 30px color-mix(in oklab, var(--c), transparent 55%);
+}
 .back {
   display: inline-flex; align-items: center; min-height: 36px;
   padding: 6px 14px; border-radius: 999px;
-  border: 1px solid var(--line-soft); color: var(--muted); text-decoration: none; font-size: 0.92rem;
-  background: rgba(15, 20, 51, 0.6);
-  transition: color 0.4s ease, border-color 0.4s ease;
+  border: 1px solid var(--edge); color: var(--muted); text-decoration: none; font-size: 0.92rem;
+  background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
-.back:hover { color: var(--star); border-color: var(--line); }
+.back:hover { color: var(--star); border-color: color-mix(in oklab, var(--line), transparent 40%); box-shadow: var(--glow); }
+.back .ico { width: 16px; height: 16px; margin: 0 4px 0 -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .subject-stats { color: var(--muted); margin: 0; }
 .key-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -418,7 +432,7 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .formula {
   font-family: var(--serif); font-size: 1.4rem; text-align: center;
   padding: 18px; margin: 0 0 1.2em;
-  background: rgba(24, 32, 80, 0.7); border-left: 3px solid var(--c); border-radius: 0 8px 8px 0;
+  background: rgba(22, 28, 62, 0.7); border-left: 3px solid var(--c); border-radius: 0 8px 8px 0;
 }
 
 /* ---------- Notación matemática ---------- */
@@ -439,7 +453,7 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .ejemplo {
   margin: 0 0 1.4em; padding: 14px 18px 4px;
   border: 1px dashed var(--line-soft); border-radius: 10px;
-  background: rgba(24, 32, 80, 0.45);
+  background: rgba(22, 28, 62, 0.45);
 }
 .ejemplo .ej-t {
   margin: 0 0 6px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
@@ -453,7 +467,7 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .nota {
   margin: 0 0 1.4em; padding: 12px 16px;
   border-left: 3px solid var(--line); border-radius: 0 8px 8px 0;
-  background: rgba(217, 185, 110, 0.08); font-size: 1rem;
+  background: rgba(242, 210, 140, 0.08); font-size: 1rem;
 }
 .nota strong { color: var(--line); }
 
@@ -539,12 +553,12 @@ body[data-view="home"] .foot, body[data-view="subject"] .foot, body[data-view="p
 .sol summary::-webkit-details-marker { display: none; }
 .sol summary:hover { background: rgba(255, 255, 255, 0.06); }
 .sol[open] summary { margin-bottom: 8px; }
-.sol > div { padding: 10px 14px; border-left: 2px solid var(--c); background: rgba(24, 32, 80, 0.5); border-radius: 0 8px 8px 0; }
+.sol > div { padding: 10px 14px; border-left: 2px solid var(--c); background: rgba(22, 28, 62, 0.5); border-radius: 0 8px 8px 0; }
 
 .pending {
-  border: 1px dashed rgba(217, 185, 110, 0.45); border-radius: 10px;
+  border: 1px dashed rgba(242, 210, 140, 0.45); border-radius: 10px;
   padding: 18px 20px 20px;
-  background: rgba(24, 32, 80, 0.45);
+  background: rgba(22, 28, 62, 0.45);
 }
 .pending p { margin: 0 0 6px; color: var(--muted); font-size: 1rem; }
 .pending strong { color: var(--line); }
@@ -608,7 +622,7 @@ main:has(.pdf-menu[open]) { z-index: 3; }
   position: absolute; z-index: 20; left: 0; bottom: calc(100% + 6px);
   width: min(360px, calc(100vw - 2 * var(--gutter)));
   padding: 10px 14px 8px; border: 1px solid var(--line-soft); border-radius: 12px;
-  background: rgba(15, 20, 51, 0.97); backdrop-filter: blur(8px);
+  background: rgba(10, 13, 30, 0.97); backdrop-filter: blur(8px);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   max-height: min(60vh, 420px); overflow-y: auto;
 }
@@ -635,14 +649,14 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 .prose .button { border: 0; font: inherit; font-weight: 700; cursor: pointer; margin-top: 0; }
 .prose .button:hover { filter: brightness(1.1); }
 .tecnicas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0 0 1.4em; }
-.tecnica { padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(24, 32, 80, 0.45); }
+.tecnica { padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(22, 28, 62, 0.45); }
 .prose .tecnica h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--line); }
 .tecnica p { margin: 0; font-size: 1rem; line-height: 1.55; }
-.herramienta { margin: 0 0 1.2em; padding: 16px 18px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(24, 32, 80, 0.45); font-size: 1rem; }
+.herramienta { margin: 0 0 1.2em; padding: 16px 18px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(22, 28, 62, 0.45); font-size: 1rem; }
 .campos { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 12px; }
 .campos label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 0.92rem; }
 .herramienta input[type="date"] {
-  font: inherit; color: var(--star); color-scheme: dark; background: rgba(15, 20, 51, 0.7);
+  font: inherit; color: var(--star); color-scheme: dark; background: rgba(10, 13, 30, 0.7);
   border: 1px solid var(--line-soft); border-radius: 8px; padding: 7px 10px; min-height: 40px;
 }
 .herramienta input:focus-visible { outline: 2px solid var(--line); outline-offset: 1px; }
@@ -728,7 +742,7 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 .pomo-ciclo i.on { background: var(--line); }
 .pomo-tarea { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 0.86rem; }
 .pomo-panel input[type="text"], .pomo-panel input[type="number"] {
-  font: inherit; color: var(--star); background: rgba(15, 20, 51, 0.7);
+  font: inherit; color: var(--star); background: rgba(10, 13, 30, 0.7);
   border: 1px solid var(--line-soft); border-radius: 8px; padding: 7px 10px;
 }
 .pomo-panel input:focus-visible { outline: 2px solid var(--line); outline-offset: 1px; }
@@ -750,7 +764,7 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 .foot p { margin: 0; }
 
 /* ========== Pantallas estrechas ========== */
-@media (max-width: 1040px) {
+@media (max-width: 1180px) {
   .stage-hint { display: none; }
 }
 
@@ -796,6 +810,13 @@ main:has(.pdf-menu[open]) { z-index: 3; }
   .body-label { font-size: 0.8rem; }
   .body-label .name-full { display: none; }
   .body-label .name-short { display: inline; }
+  .sun-label { font-size: 0.85rem; top: calc(100% + 4px); }
+  /* Botones más cortos: el texto completo queda para lectores de pantalla. */
+  .key-actions .lg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .key-actions { flex-wrap: nowrap; gap: 6px; }
+  .key-actions .back { padding: 6px 12px; font-size: 0.88rem; }
+  .subject-stats, .moon-legend { display: inline-flex; font-size: 0.86rem; }
+  .subject-stats { margin-right: 12px; }
 }
 
 @media (max-width: 560px) {
@@ -808,5 +829,5 @@ main:has(.pdf-menu[open]) { z-index: 3; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
-  .grain, .sun { animation: none; }
+  .sun { animation: none; }
 }
